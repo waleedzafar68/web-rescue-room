@@ -53,6 +53,9 @@ export function llmConfig(): LlmConfig | null {
 const noJsonMode = new Set<string>();
 
 const CALL_TIMEOUT_MS = 60_000;
+// Claude 5.5 models think by default and thinking counts against max_tokens; a small limit can
+// return empty content. Room limits are answer sizes, so every call gets at least this headroom.
+const MIN_MAX_TOKENS = 4000;
 const MAX_FACT_LINES = 150;
 const MAX_EVIDENCE_CHARS = 15_000;
 
@@ -187,7 +190,7 @@ async function send(cfg: LlmConfig, messages: Message[], maxTokens: number, labe
         model: cfg.model,
         messages,
         temperature: 0,
-        max_tokens: maxTokens,
+        max_tokens: Math.max(maxTokens, MIN_MAX_TOKENS),
         ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
       }),
       signal: AbortSignal.any(signals),

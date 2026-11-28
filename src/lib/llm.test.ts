@@ -93,6 +93,7 @@ describe("createLlmClient", () => {
     expect(body.response_format).toEqual({ type: "json_object" });
     expect(body.temperature).toBe(0);
     expect(body.messages[0].content).toContain(STANDING_RULES);
+    expect(body.max_tokens).toBeGreaterThanOrEqual(4000); // thinking headroom
   });
 
   it("sends rooms to LITELLM_MODEL_FAST and tier main to LITELLM_MODEL", async () => {
