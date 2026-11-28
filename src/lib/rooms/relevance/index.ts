@@ -232,7 +232,9 @@ export const room: Room = {
     let purposeQuote = "";
     let mismatch = "";
     let usedLlm = false;
-    let llmDetail = "No AI model was available, so purpose fit was not judged and intent fit is a code check.";
+    let llmDetail = llm
+      ? "The page has too little text for a fair AI reading, so purpose fit was not judged and intent fit is a code check."
+      : "No AI model was available, so purpose fit was not judged and intent fit is a code check.";
 
     // A near-empty server page (often client-rendered) gives the model nothing fair to judge.
     if (llm && Number(val("rel.body_word_count") ?? 0) >= 30) {

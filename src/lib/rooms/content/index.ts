@@ -126,7 +126,9 @@ export const room: Room = {
 
     // One optional LLM call for the questions code cannot settle.
     let usedLlm = false;
-    let llmDetail = "No AI model was available, so questions only a reader can judge were not answered.";
+    let llmDetail = llm
+      ? "The page has too little readable text for a fair AI reading, so questions only a reader can judge were not answered."
+      : "No AI model was available, so questions only a reader can judge were not answered.";
     if (llm && !jsShell && words >= 50) {
       const r = await askLlm(llm, facts, excerpt, siteType);
       if (r.ok) {

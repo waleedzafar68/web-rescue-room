@@ -134,5 +134,8 @@ describe("relevance room", () => {
     expect(result.score).toBeNull();
     expect(result.working).toBeNull();
     expect(result.notes.join(" ")).toMatch(/too little text/);
+    // A model was configured, so the room must not claim none was available.
+    expect(result.degraded?.detail).toMatch(/too little text/);
+    expect(result.degraded?.detail).not.toMatch(/No AI model/);
   });
 });
