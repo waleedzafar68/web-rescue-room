@@ -46,8 +46,9 @@ Open http://localhost:3000. Every key is optional:
 - `PSI_API_KEY` turns on Google's PageSpeed Insights lab results for Speed and Access. Without it those rooms say Google's data is unavailable and Access falls back to static checks.
 - `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` make the per-visitor limit, the daily AI cap and the result cache shared across instances. Without them they live in one instance's memory.
 - `RECORDED_ONLY=1` serves only the recorded example and makes no live calls.
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` turn on a Cloudflare Turnstile bot check before every live audit, so scripts cannot drain the AI budget. Visitors still need no account, and the recorded example never asks for it. With either key unset there is no check. See [Turnstile bot check](#turnstile-bot-check).
 
-Fill in `.env.local` with your own values. It is ignored by git and must never be committed. On Vercel, set the same variables in the project settings.
+Fill in `.env.local` with your own values. It is ignored by git and must never be committed. On Vercel or Railway, set the same variables in the project or service settings.
 
 Checks:
 
@@ -57,6 +58,19 @@ npm run lint
 npm test
 npm run build
 ```
+
+### Turnstile bot check
+
+Turnstile is free and needs no Cloudflare-hosted domain.
+
+1. Sign in to the Cloudflare dashboard, open Turnstile and choose Add widget.
+2. Name it, add the hostnames the app is served from (for example `your-app.up.railway.app`, and `localhost` for local runs), and pick the Managed widget mode.
+3. Copy the site key and the secret key.
+4. On Railway, open the service, then Variables, and add `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. Redeploy: the site key is built into the page, so changing it needs a new build, not just a restart.
+
+The server checks each token with Cloudflare's siteverify API, including that it was solved for the `audit` action and has not been used before, and refuses the audit if Cloudflare cannot be reached. For local testing, Cloudflare publishes dummy keys: site key `1x00000000000000000000AA` with secret `1x0000000000000000000000000000000AA` always passes, and secret `2x0000000000000000000000000000000AA` always fails. A production build (`NODE_ENV=production`) does not accept the dummy secrets, so deployed test keys block live audits rather than letting everything through. The widget's hostname list in the dashboard is what limits where tokens can be solved, so keep it to the app's real hostnames.
+
+If the app ever sends a Content-Security-Policy, it must allow `https://challenges.cloudflare.com` in `script-src` and `frame-src`. It sends none today.
 
 ### Recording the example run
 

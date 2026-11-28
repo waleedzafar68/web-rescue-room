@@ -786,10 +786,14 @@ export interface RecordedMeta {
   placeholder: boolean; // true for the made-up placeholder shipped before a real recording exists
 }
 
+// The Turnstile action the widget sets and the server requires (bot-check.tsx and guard.ts).
+export const TURNSTILE_ACTION = "audit";
+
 export type ErrorCode =
   | "invalid_url" // the guard refused the URL; message says why
   | "unreachable" // non-200, off-site redirect, not HTML, DNS, TLS or network failure
   | "rate_limited" // visitor's daily live runs used; a recorded run follows
+  | "bot_check" // Turnstile is configured and the request's token was missing or did not verify
   | "contract_violation" // a room returned facts or findings outside the contract; they were dropped
   | "deadline" // the run deadline cut some work short
   | "internal";

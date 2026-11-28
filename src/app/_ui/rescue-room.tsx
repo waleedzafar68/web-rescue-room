@@ -4,13 +4,14 @@
 // order is normal: each specialist reports when it is done).
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BotCheck, TURNSTILE_SITE_KEY } from "./bot-check";
 import type { StreamEvent } from "@/lib/contracts";
 import { Board } from "./board";
 import { Disagreements } from "./disagreements";
 import { ExplainerTag, PlanTag } from "./plan-tag";
 import { AUDIT_ROOM_COUNT, deriveView, isAuditRoom, reportedCount, type RunView } from "./view";
 
-type Body = { url: string } | { sample: true };
+type Body = { url: string; token?: string } | { sample: true };
 
 function host(url: string): string {
   try {
@@ -35,14 +36,38 @@ interface IntakeProps {
 
 function Intake({ busy, compact, onStart, error, url, setUrl }: IntakeProps & { compact: boolean }) {
   const [empty, setEmpty] = useState(false);
-  const shown = error ?? (empty && !url.trim() ? "Type a website address first, such as yourbusiness.com." : null);
+  const [token, setToken] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  const [waiting, setWaiting] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const shown =
+    error ??
+    (empty && !url.trim()
+      ? "Type a website address first, such as yourbusiness.com."
+      : checkFailed
+        ? "The bot check could not load, so live checks are unavailable in this browser. The recorded example still works."
+        : waiting && !token
+          ? "One moment: the quick bot check is still running. The check starts by itself when it finishes."
+          : null);
+  const start = (t: string | null) => {
+    onStart(t ? { url: url.trim(), token: t } : { url: url.trim() });
+    setWaiting(false);
+    setRound((r) => r + 1); // a token is single-use: get a fresh one for the next audit
+  };
+  const gotToken = (t: string | null) => {
+    setToken(t);
+    if (!t) return;
+    setCheckFailed(false);
+    if (waiting && url.trim() && !busy) start(t); // the visitor already pressed the button
+  };
   return (
     <form
-      className={compact ? "flex flex-col gap-3 sm:flex-row sm:items-end" : "flex flex-col gap-3"}
+      className={compact ? "flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end" : "flex flex-col gap-3"}
       onSubmit={(e) => {
         e.preventDefault();
-        if (url.trim()) onStart({ url: url.trim() });
-        else setEmpty(true);
+        if (!url.trim()) setEmpty(true);
+        else if (TURNSTILE_SITE_KEY && !token) setWaiting(true);
+        else start(token);
       }}
     >
       <div className="min-w-0 flex-1">
@@ -73,6 +98,7 @@ function Intake({ busy, compact, onStart, error, url, setUrl }: IntakeProps & { 
           Try the recorded example
         </button>
       </div>
+      <BotCheck key={round} onToken={gotToken} onFail={() => setCheckFailed(true)} />
       {shown && (
         <p id="intake-error" role="alert" className="basis-full font-bold text-red">
           {shown}

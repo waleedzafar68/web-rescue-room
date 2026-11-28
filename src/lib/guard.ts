@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
-import type { RunMode, StreamEvent } from "./contracts";
+import { type RunMode, type StreamEvent, TURNSTILE_ACTION } from "./contracts";
 import { assertFetchableUrl, SafeFetchError } from "./safeFetch";
 
 // Live runs (with or without AI) one visitor may start per day.
@@ -80,6 +80,58 @@ export function recordedOnly(): boolean {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Cloudflare Turnstile: bots must pass a challenge before a live audit. On only when both keys are set.
+// ---------------------------------------------------------------------------------------------
+
+const SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const TOKEN_SEEN_TTL_S = 300; // a Turnstile token is valid for 300 s
+
+export function turnstileSecret(): string | null {
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+  return secret && process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ? secret : null;
+}
+
+// Verifies a Turnstile token with Cloudflare. Fails closed: a missing token, a network error, a
+// timeout or an unreadable reply all count as not verified. The solved hostname is enforced by the
+// widget's hostname list in the Cloudflare dashboard, not here: the request's Host is caller-set.
+export async function verifyTurnstile(secret: string, token: unknown, ip: string): Promise<boolean> {
+  if (typeof token !== "string" || !token || token.length > 2048) return false;
+  const form = new URLSearchParams({ secret, response: token });
+  if (ip !== "unknown" && !ip.endsWith("/64")) form.set("remoteip", ip); // optional; an IPv6 /64 is not an address
+  try {
+    const res = await fetch(SITEVERIFY_URL, { method: "POST", body: form, signal: AbortSignal.timeout(5000) });
+    const j = (await res.json()) as { success?: unknown; action?: unknown };
+    if (j.success !== true) return false;
+    // Cloudflare's dummy test secrets answer with an empty action; accept them outside production only.
+    const testSecret = /^[123]x0+AA$/.test(secret) && process.env.NODE_ENV !== "production";
+    if (!testSecret && j.action !== TURNSTILE_ACTION) return false;
+    return await firstUseOf(token);
+  } catch (err) {
+    console.warn(`[guard] Turnstile verification failed (${(err as Error).name})`);
+    return false;
+  }
+}
+
+// Cloudflare's own reuse detection is eventually consistent, so closely spaced replays of one
+// token can each pass siteverify. Record each verified token once; a second use is refused.
+async function firstUseOf(token: string): Promise<boolean> {
+  const key = `wrr:ts:${createHash("sha256").update(token).digest("hex")}`;
+  const r = getRedis();
+  if (r) {
+    try {
+      return (await r.set(key, "1", { nx: true, ex: TOKEN_SEEN_TTL_S })) !== null;
+    } catch (err) {
+      console.warn(`[guard] token store failed (${(err as Error).name}); using memory`);
+    }
+  }
+  const now = Date.now();
+  if (memTokens.size >= 1000) for (const [k, exp] of memTokens) if (exp <= now) memTokens.delete(k);
+  if ((memTokens.get(key) ?? 0) > now) return false;
+  memTokens.set(key, now + TOKEN_SEEN_TTL_S * 1000);
+  return true;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Storage: Upstash or in-memory
 // ---------------------------------------------------------------------------------------------
 
@@ -95,6 +147,7 @@ function getRedis(): Redis | null {
 
 const memCounters = new Map<string, { n: number; resetAt: number }>();
 const memCache = new Map<string, { expires: number; value: string }>();
+const memTokens = new Map<string, number>(); // seen Turnstile token hash -> expiry ms
 let memBudgetFlagUntil = 0;
 
 function memTake(key: string, limit: number): boolean {
