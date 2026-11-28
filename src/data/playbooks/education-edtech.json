@@ -1,0 +1,179 @@
+{
+  "category": "education-edtech",
+  "label": "education",
+  "version": "2026-11-16.1",
+  "fetched": "2026-11-16",
+  "verified": "2026-11-16",
+  "review_by": "2026-12-14",
+  "source": "docs/exemplars/education-edtech.md",
+  "subtypes": ["platform", "institution"],
+  "exemplars": [
+    { "id": "duolingo", "name": "Duolingo", "urls": ["https://www.duolingo.com/nojs/splash"], "subtype": "platform" },
+    { "id": "coursera", "name": "Coursera", "urls": ["https://www.coursera.org/", "https://www.coursera.org/courseraplus"], "subtype": "platform" },
+    { "id": "brilliant", "name": "Brilliant", "urls": ["https://brilliant.org/"], "subtype": "platform" },
+    { "id": "mit", "name": "MIT", "urls": ["https://www.mit.edu/", "https://mitadmissions.org/"], "subtype": "institution" },
+    { "id": "stanford", "name": "Stanford", "urls": ["https://www.stanford.edu/", "https://www.stanford.edu/admissions-aid"], "subtype": "institution" }
+  ],
+  "checks": [
+    {
+      "id": "edu.hero_offer_words", "title": "Say what a learner gets in a headline of 3 to 12 words",
+      "shared": { "id": "headline_words", "params": { "min": 3, "max": 12 } }, "detect": null,
+      "applies_to": ["platform"], "exemplar_pass": ["duolingo", "coursera", "brilliant"], "level": "pattern", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "hours",
+      "template": "Your main headline is '{h1}'. Say what a parent or learner gets in under 12 words, like 'One-to-one maths tutoring for ages 8 to 16'. Duolingo does it in seven words.",
+      "quote_ids": ["duolingo-1", "brilliant-1"]
+    },
+    {
+      "id": "edu.hero_names_subject", "title": "Name the subject and who it is for in the first screen",
+      "shared": null, "detect": { "kind": "regex", "scope": ["hero"], "pattern": "\\b(languages?|math(s|ematics)?|coding|courses?|degrees?|tutor(ing)?|grades?|school|class(es)?|programmes?|programs?|students?|parents?|adults?|kids|children|learn(ers?|ing)?|research|education)\\b" },
+      "applies_to": "all", "exemplar_pass": ["duolingo", "coursera", "brilliant", "stanford"], "level": "pattern", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "hours",
+      "template": "A visitor cannot tell from your first screen what you teach or who it is for. Name the subject and the age or level in the headline or the line under it.",
+      "quote_ids": ["brilliant-1"]
+    },
+    {
+      "id": "edu.hero_number", "title": "Put one fact people can check near the top",
+      "shared": { "id": "hero_number", "params": { "min": 1 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["duolingo", "coursera", "brilliant"], "level": "differentiator", "owner": "coach", "kind": "needs-input",
+      "target": "proof_numbers", "action": "add", "effort": "hours",
+      "template": "Your first screen has no numbers. Add one fact people can check: years teaching, students taught, average grade improvement or class size. Only you know the figure; say where it comes from.",
+      "quote_ids": ["duolingo-2", "brilliant-4"]
+    },
+    {
+      "id": "edu.price_visible", "title": "State the price or 'free', with its period",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "[$£€]\\s?\\d[^.\\n]{0,30}(/\\s?(month|year|mo|yr)|per (month|year|lesson|term|hour|session))|\\bfor free\\b|\\bfree (trial|plan|forever)\\b" },
+      "applies_to": ["platform"], "exemplar_pass": ["duolingo", "coursera"], "level": "differentiator", "owner": "coach",
+      "target": "pricing_info", "action": "add", "effort": "hours",
+      "unknown_when": [{ "present": { "scope": ["links"], "pattern": "/(pricing|plans|fees)\\b" } }],
+      "template": "We could not find a price on your homepage. State what a lesson or term costs, or 'from [price]', plus any free trial. Coursera shows the price, the per-month figure and the refund window together.",
+      "quote_ids": ["coursera-3", "duolingo-1"]
+    },
+    {
+      "id": "edu.cost_answer", "title": "Put tuition, fees and aid in plain numbers, or link them from the menu",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page", "links"], "pattern": "[$£€]\\s?\\d[^.\\n]{0,80}\\b(tuition|fees|aid|scholarships?|bursar(y|ies))\\b|\\b(tuition|fees|aid|scholarships?|bursar(y|ies))\\b[^.\\n]{0,80}[$£€]\\s?\\d|\\bafford\\b|financial aid|fees and funding" },
+      "applies_to": ["institution"], "exemplar_pass": ["mit", "stanford"], "level": "pattern", "owner": "coach",
+      "target": "pricing_info", "action": "add", "effort": "hours",
+      "template": "Families look for fees first. Put tuition and any bursary or scholarship thresholds in plain numbers, or link 'Fees and funding' from your main menu. Stanford states exact income levels for free tuition on its homepage.",
+      "quote_ids": ["stanford-1", "stanford-2"]
+    },
+    {
+      "id": "edu.outcome_stat_sourced", "title": "Say who measured your results",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "(\\d[\\d,.]*\\s?%|\\d[\\d,]+\\+?)[^.\\n]{0,120}\\b(study|report|survey|source)\\b|\\b(study|report|survey)\\b[^.\\n]{0,120}\\d" },
+      "applies_to": "all", "exemplar_pass": ["duolingo", "coursera"], "level": "differentiator", "owner": "coach",
+      "target": "sources", "action": "add", "effort": "hours",
+      "unknown_when": [{ "absent": { "scope": ["page"], "pattern": "\\d\\s?%|\\d[\\d,]{3,}" } }],
+      "template": "You mention results but not where they come from. Say who measured it, such as '[year] parent survey, [replies] replies' or 'exam board results [year]'. Coursera footnotes its figure to a named report.",
+      "quote_ids": ["duolingo-2", "coursera-2"]
+    },
+    {
+      "id": "edu.testimonial_name_role", "title": "Label every testimonial with a name and who they are",
+      "shared": { "id": "testimonials_named", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["coursera", "brilliant", "mit"], "level": "differentiator", "owner": "coach",
+      "target": "testimonials", "action": "change", "effort": "hours",
+      "template": "{n} of your testimonials have no name or role. Add first name and who they are, like 'Priya, parent of a Year 9 student'. Brilliant labels every quote with the person's grade or job.",
+      "quote_ids": ["brilliant-3", "coursera-4"]
+    },
+    {
+      "id": "edu.trust_named", "title": "Name your accreditation, inspection or certification",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page", "alts"], "pattern": "accredit|coppa|kidsafe|wasc|ofsted|\\bisi\\b|inspected|certified|partners?\\b" },
+      "applies_to": "all", "exemplar_pass": ["coursera", "brilliant"], "level": "differentiator", "owner": "coach",
+      "target": "proof_numbers", "action": "add", "effort": "hours",
+      "template": "Name your accreditation, inspection grade, safeguarding check or exam centre number, and link to it. Brilliant names its accreditor and its child-privacy certification beside the headline.",
+      "quote_ids": []
+    },
+    {
+      "id": "edu.audience_paths", "title": "Route visitors by who they are: 'For parents', 'For students'",
+      "shared": null, "detect": { "kind": "regex", "scope": ["links", "header"], "pattern": "\\bfor (individuals|businesses|universities|governments|parents|teachers|students|schools|families)\\b|i'?m an? (learner|parent|teacher|student)|information for|\\bapplicants\\b|\\bfamilies\\b|\\balumni\\b|prospective students" },
+      "applies_to": "all", "exemplar_pass": ["coursera", "brilliant", "stanford"], "level": "differentiator", "owner": "coach",
+      "target": "navigation", "action": "add", "effort": "half-day",
+      "template": "Students, parents and teachers want different things. Add two or three clear starting buttons, such as 'For parents' and 'For students'. Brilliant offers 'I'm a learner' and 'I'm a parent or teacher'.",
+      "quote_ids": []
+    },
+    {
+      "id": "edu.cta_specific", "title": "Say what happens next on the main button",
+      "shared": { "id": "cta_label", "params": { "max_words": 6 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["duolingo", "coursera", "brilliant"], "level": "differentiator", "owner": "coach",
+      "target": "call_to_action", "action": "change", "effort": "hours",
+      "template": "Your main button says '{cta}'. Say what happens next: 'Book a free trial lesson', 'See term dates', 'Check fees'.",
+      "quote_ids": []
+    },
+    {
+      "id": "edu.dates_current", "title": "Post upcoming dates or deadlines from the last few months",
+      "shared": { "id": "freshness", "params": { "days": 90 } }, "detect": null,
+      "applies_to": ["institution"], "exemplar_pass": ["mit", "stanford"], "level": "pattern", "owner": "coach",
+      "target": "freshness", "action": "add", "effort": "hours",
+      "template": "The newest date on your homepage is {date}. Post upcoming term dates, open days or application deadlines so visitors know you are active. MIT admissions lists each deadline by date.",
+      "quote_ids": ["mit-3"]
+    },
+    {
+      "id": "edu.sentence_length", "title": "Keep sentences under 20 words",
+      "shared": { "id": "sentence_length", "params": { "max": 20 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["duolingo", "coursera", "brilliant"], "level": "differentiator", "owner": "coach",
+      "target": "body_copy", "action": "change", "effort": "half-day",
+      "template": "Your sentences average {n} words. Cut to under 20 by splitting long ones at 'and', 'which' and commas.",
+      "quote_ids": []
+    },
+    {
+      "id": "edu.you_over_we", "title": "Write to the learner: more 'you' than 'we'",
+      "shared": { "id": "you_over_we", "params": { "ratio": 1 } }, "detect": null,
+      "applies_to": ["platform"], "exemplar_pass": ["duolingo", "coursera", "brilliant"], "level": "pattern", "owner": "coach",
+      "target": "body_copy", "action": "change", "effort": "half-day",
+      "template": "Your page says 'we' {we} times and 'you' {you} times. Rewrite around the learner: 'You'll get weekly feedback' instead of 'We provide feedback'.",
+      "quote_ids": ["brilliant-2"]
+    },
+    {
+      "id": "edu.contact_address", "title": "Put your address or postcode in the footer",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "\\b\\d{1,5}\\s+[A-Z][\\w.' -]{1,40}\\s(Avenue|Ave|Street|St|Road|Rd|Way|Drive|Dr|Lane|Place)\\b|\\b[A-Z]{2}\\s\\d{5}\\b|\\b\\d{5}(-\\d{4})?\\b|\\b[A-Z]{1,2}\\d[A-Z\\d]?\\s\\d[A-Z]{2}\\b", "flags": "" },
+      "applies_to": ["institution"], "exemplar_pass": ["mit", "stanford"], "level": "pattern", "owner": "coach",
+      "target": "contact_details", "action": "add", "effort": "hours",
+      "template": "Add your address or area and a phone number in the footer. Parents check that a school or tutor is real and local.",
+      "quote_ids": []
+    },
+    {
+      "id": "edu.font_count", "title": "Use three or fewer typefaces",
+      "shared": { "id": "font_families", "params": { "max": 3 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["coursera", "brilliant", "mit", "stanford"], "level": "pattern", "owner": "coach",
+      "target": "typeface", "action": "change", "effort": "half-day",
+      "template": "Your page uses {n} different fonts ({fonts}). Pick one for headings and one for body text for a calmer, more trustworthy look.",
+      "quote_ids": []
+    },
+    {
+      "id": "edu.reading_level", "title": "Write at about grade 8 or 9",
+      "shared": null, "detect": null,
+      "applies_to": ["platform"], "exemplar_pass": ["duolingo", "brilliant"], "level": "differentiator", "owner": "content",
+      "target": "body_copy", "action": "change", "effort": "half-day",
+      "template": "Use shorter words and one idea per sentence.",
+      "quote_ids": []
+    },
+    {
+      "id": "edu.text_without_js", "title": "Render the headline and key text in the HTML",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["coursera", "brilliant", "mit", "stanford"], "level": "pattern", "owner": "searchability",
+      "target": "client_rendering", "action": "change", "effort": "multi-day",
+      "template": "Render the headline and key text in the HTML.",
+      "quote_ids": []
+    }
+  ],
+  "quotes": [
+    { "id": "duolingo-1", "exemplar": "duolingo", "url": "https://www.duolingo.com/nojs/splash", "text": "Learn a language for free. Forever.", "context": "H1", "verified": "2026-11-16", "expires": null },
+    { "id": "duolingo-2", "exemplar": "duolingo", "url": "https://www.duolingo.com/nojs/splash", "text": "An independent study has shown that 34 hours of Duolingo are equivalent to a full university semester of language courses.", "context": "sourced proof number", "verified": "2026-11-16", "expires": null },
+    { "id": "duolingo-3", "exemplar": "duolingo", "url": "https://www.duolingo.com/nojs/splash", "text": "Make your breaks and commutes more productive with our iPhone and Android apps.", "context": "app line", "verified": "2026-11-16", "expires": null },
+    { "id": "coursera-1", "exemplar": "coursera", "url": "https://www.coursera.org/", "text": "Learn without limits", "context": "H1", "verified": "2026-11-16", "expires": null },
+    { "id": "coursera-2", "exemplar": "coursera", "url": "https://www.coursera.org/", "text": "91% of learners achieved a positive career outcome", "context": "outcome stat, footnoted to a report", "verified": "2026-11-16", "expires": null },
+    { "id": "coursera-3", "exemplar": "coursera", "url": "https://www.coursera.org/courseraplus", "text": "Coursera Plus Annual now $399 $239 (less than $20 per month, billed annually)", "context": "time-limited offer price", "verified": "2026-11-16", "expires": "2026-11-30" },
+    { "id": "coursera-4", "exemplar": "coursera", "url": "https://www.coursera.org/courseraplus", "text": "I have a full-time job and 3 kids. I needed the flexibility offered by Coursera Plus in order to achieve my goals.", "context": "testimonial attributed to Abigail P.", "verified": "2026-11-16", "expires": null },
+    { "id": "brilliant-1", "exemplar": "brilliant", "url": "https://brilliant.org/", "text": "Your personal tutor for math and coding", "context": "H1", "verified": "2026-11-16", "expires": null },
+    { "id": "brilliant-2", "exemplar": "brilliant", "url": "https://brilliant.org/", "text": "He gets you to the answer without giving it to you.", "context": "second-person copy", "verified": "2026-11-16", "expires": null },
+    { "id": "brilliant-3", "exemplar": "brilliant", "url": "https://brilliant.org/", "text": "I wasn’t getting the slope unit in class, but it finally clicked after 20 minutes talking to Koji!", "context": "testimonial attributed to Eliza, 7th grader", "verified": "2026-11-16", "expires": null },
+    { "id": "brilliant-4", "exemplar": "brilliant", "url": "https://brilliant.org/", "text": "100,000+ five-star app reviews", "context": "proof number near the top", "verified": "2026-11-16", "expires": null },
+    { "id": "mit-1", "exemplar": "mit", "url": "https://www.mit.edu/", "text": "Research and Education that Matter", "context": "first section heading", "verified": "2026-11-16", "expires": null },
+    { "id": "mit-2", "exemplar": "mit", "url": "https://www.mit.edu/", "text": "Founded by MIT alumni, Fabri uses 3D printing and software to eliminate many of the steps that slow down traditional metal casting.", "context": "dated research story", "verified": "2026-11-16", "expires": "2026-12-31" },
+    { "id": "mit-3", "exemplar": "mit", "url": "https://mitadmissions.org/", "text": "Our Regular Action deadline for first-year applications is January 4.", "context": "explicit deadline", "verified": "2026-11-16", "expires": "2027-01-04" },
+    { "id": "mit-4", "exemplar": "mit", "url": "https://mitadmissions.org/", "text": "MIT is not known for its polish or ease.", "context": "blog excerpt by Janet G. '27", "verified": "2026-11-16", "expires": null },
+    { "id": "stanford-1", "exemplar": "stanford", "url": "https://www.stanford.edu/", "text": "Tuition is free for undergrads with family incomes under $150,000 and typical assets.", "context": "cost answered in numbers", "verified": "2026-11-16", "expires": null },
+    { "id": "stanford-2", "exemplar": "stanford", "url": "https://www.stanford.edu/", "text": "Stanford meets the full financial need of every undergrad who qualifies, providing assistance to more than 70% of admitted students.", "context": "aid in numbers", "verified": "2026-11-16", "expires": null },
+    { "id": "stanford-3", "exemplar": "stanford", "url": "https://www.stanford.edu/", "text": "The Stanford campus has a unique pulse, fueled by optimism and irreverence. Sun helps.", "context": "campus line", "verified": "2026-11-16", "expires": null },
+    { "id": "stanford-4", "exemplar": "stanford", "url": "https://www.stanford.edu/admissions-aid", "text": "Stanford students come from every U.S. state and more than 70 countries.", "context": "reach stat", "verified": "2026-11-16", "expires": null }
+  ],
+  "excluded": ["Khan Academy: bot challenge page, replaced by Brilliant", "ox.ac.uk (403) and babbel.com (empty 307): not used"]
+}

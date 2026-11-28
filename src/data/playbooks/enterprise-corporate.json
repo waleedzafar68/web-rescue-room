@@ -1,0 +1,189 @@
+{
+  "category": "enterprise-corporate",
+  "label": "company",
+  "version": "2026-11-16.1",
+  "fetched": "2026-11-16",
+  "verified": "2026-11-16",
+  "review_by": "2026-12-14",
+  "source": "docs/exemplars/enterprise-corporate.md",
+  "subtypes": [],
+  "exemplars": [
+    { "id": "microsoft", "name": "Microsoft", "urls": ["https://www.microsoft.com/en-us/", "https://www.microsoft.com/en-us/microsoft-365/business"] },
+    { "id": "ibm", "name": "IBM", "urls": ["https://www.ibm.com/us-en", "https://www.ibm.com/about"] },
+    { "id": "salesforce", "name": "Salesforce", "urls": ["https://www.salesforce.com/", "https://www.salesforce.com/sales/pricing/"] },
+    { "id": "siemens", "name": "Siemens", "urls": ["https://www.siemens.com/en-us/", "https://www.siemens.com/en-us/company/about/"] },
+    { "id": "deloitte", "name": "Deloitte", "urls": ["https://www.deloitte.com/us/en.html", "https://www.deloitte.com/us/en/about.html"] }
+  ],
+  "checks": [
+    {
+      "id": "ent.h1_length", "title": "Say what you offer in a headline of 3 to 12 words",
+      "shared": { "id": "headline_words", "params": { "min": 3, "max": 12 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["microsoft", "ibm", "salesforce", "siemens", "deloitte"], "level": "pattern", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "hours",
+      "template": "Your main headline is {n} words. Leading company sites say what they offer in 4 to 10 words. Try: '[what you do] for [who you serve]'.",
+      "quote_ids": ["ibm-1", "microsoft-1"]
+    },
+    {
+      "id": "ent.h1_not_generic", "title": "Use the headline for what you do, not the company name or a greeting",
+      "shared": { "id": "headline_not_generic", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["microsoft", "ibm", "salesforce", "siemens", "deloitte"], "level": "pattern", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "hours",
+      "template": "Your headline says '{h1}'. Visitors already see your name in the logo. Use the headline to say what you do for them.",
+      "quote_ids": ["siemens-1", "salesforce-1"]
+    },
+    {
+      "id": "ent.subline_present", "title": "Add one plain sentence under the headline saying what you provide",
+      "shared": { "id": "subline", "params": { "min": 8, "max": 30, "blocks": 2 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["microsoft", "ibm", "salesforce", "siemens", "deloitte"], "level": "pattern", "owner": "coach",
+      "target": "headline", "action": "add", "effort": "hours",
+      "template": "Under your headline, add one plain sentence listing what you actually provide, like 'Installation, servicing and 24-hour repairs for commercial kitchens.'",
+      "quote_ids": ["microsoft-2", "ibm-4"]
+    },
+    {
+      "id": "ent.hero_number", "title": "Put one real number near the top",
+      "shared": { "id": "hero_number", "params": { "min": 1 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["microsoft", "ibm", "salesforce", "siemens", "deloitte"], "level": "pattern", "owner": "coach", "kind": "needs-input",
+      "target": "proof_numbers", "action": "add", "effort": "hours",
+      "template": "Add one real number near the top: years in business, clients served, jobs completed. '[number] kitchens serviced since [year]' beats 'trusted by many'. Only you know the figure; add what it measures and when.",
+      "quote_ids": ["siemens-2", "deloitte-2"]
+    },
+    {
+      "id": "ent.quantified_outcomes", "title": "Show three results as numbers, not adjectives",
+      "shared": { "id": "stat_count", "params": { "min": 3 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["ibm", "salesforce", "siemens"], "level": "differentiator", "owner": "coach", "kind": "needs-input",
+      "target": "proof_numbers", "action": "add", "effort": "half-day",
+      "template": "Show results in numbers, not adjectives: '[percent] lower energy bills for our clients', 'quotes in [hours] hours'. Tie each to a named client where you can.",
+      "quote_ids": ["ibm-2", "ibm-3"]
+    },
+    {
+      "id": "ent.named_case", "title": "Name a real client and what changed for them",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page", "links"], "pattern": "\\b([Ss]ee|[Ll]earn|[Dd]iscover|[Rr]ead) how [A-Z]|[Cc]ase stud(y|ies)|[Cc]ustomer stor(y|ies)", "flags": "" },
+      "applies_to": "all", "exemplar_pass": ["ibm", "salesforce", "siemens", "deloitte"], "level": "pattern", "owner": "coach",
+      "target": "testimonials", "action": "add", "effort": "half-day",
+      "template": "Name a real client and what changed for them: 'See how [client] cut [problem] by [amount]'. Ask the client's permission first.",
+      "quote_ids": ["ibm-2"]
+    },
+    {
+      "id": "ent.testimonial_named", "title": "Sign testimonials with full name, role and company",
+      "shared": { "id": "testimonials_named", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["salesforce"], "level": "differentiator", "owner": "coach",
+      "target": "testimonials", "action": "change", "effort": "hours",
+      "template": "{n} of your testimonials have no full name or job title. Add the person's name, role and company. Anonymous praise reads as made up.",
+      "quote_ids": ["salesforce-2", "salesforce-3"]
+    },
+    {
+      "id": "ent.stat_sourced", "title": "Give each figure a source and a date",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "source:|according to|survey|\\((19|20)\\d\\d\\)|study" },
+      "applies_to": "all", "exemplar_pass": ["salesforce"], "level": "differentiator", "owner": "coach",
+      "target": "sources", "action": "add", "effort": "hours",
+      "unknown_when": [{ "absent": { "scope": ["page"], "pattern": "\\d\\s?%" } }],
+      "template": "Your figures have no source. Add where each came from and when: 'Source: [year] customer survey, [replies] replies'.",
+      "quote_ids": ["salesforce-4"]
+    },
+    {
+      "id": "ent.cta_specific", "title": "Start the main button with a verb that names the next step",
+      "shared": { "id": "cta_label", "params": { "max_words": 5, "verbs": "^(start|try|contact|get|book|request|shop|register|see|watch|explore|build|grow|discover|talk|learn what)\\b" } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["microsoft", "ibm", "salesforce", "siemens", "deloitte"], "level": "pattern", "owner": "coach",
+      "target": "call_to_action", "action": "change", "effort": "hours",
+      "template": "Your main button says '{cta}'. Name the next step instead: 'Request a quote', 'Book a site visit', 'Talk to an engineer'.",
+      "quote_ids": []
+    },
+    {
+      "id": "ent.you_vs_we", "title": "Write to the customer: more 'you' than 'we'",
+      "shared": { "id": "you_over_we", "params": { "ratio": 1 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["microsoft", "ibm", "salesforce", "siemens"], "level": "pattern", "owner": "coach",
+      "target": "body_copy", "action": "change", "effort": "half-day",
+      "template": "Your page says 'we' {we} times and 'you' {you} times. Rewrite a few lines around the customer: 'You get a named engineer' instead of 'We assign engineers'.",
+      "quote_ids": []
+    },
+    {
+      "id": "ent.sentence_length", "title": "Keep sentences to about 12 to 17 words",
+      "shared": { "id": "sentence_length", "params": { "max": 20 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["microsoft", "ibm", "salesforce", "siemens", "deloitte"], "level": "pattern", "owner": "coach",
+      "target": "body_copy", "action": "change", "effort": "half-day",
+      "template": "Your sentences average {n} words. Leading company sites keep them around 12 to 17. Split long sentences at 'and' or 'which'.",
+      "quote_ids": []
+    },
+    {
+      "id": "ent.nav_labels", "title": "Keep 4 to 9 plain menu labels",
+      "shared": { "id": "nav", "params": { "min": 4, "max": 9, "max_words": 3 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["microsoft", "deloitte"], "level": "differentiator", "owner": "coach",
+      "target": "navigation", "action": "change", "effort": "hours",
+      "template": "Your menu has {n} items. Keep 4 to 7 plain labels, like 'Services', 'Industries', 'About', 'Careers', 'Contact'.",
+      "quote_ids": []
+    },
+    {
+      "id": "ent.freshness", "title": "Show something dated in the last 12 months",
+      "shared": { "id": "freshness", "params": { "days": 365 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["microsoft", "ibm", "salesforce", "siemens", "deloitte"], "level": "pattern", "owner": "coach",
+      "target": "freshness", "action": "add", "effort": "hours",
+      "template": "Nothing on your homepage is dated in the last year (newest: {date}). Add a recent project, news item or event so visitors know you are active.",
+      "quote_ids": []
+    },
+    {
+      "id": "ent.pricing_signal", "title": "Show a starting price with its unit for standard packages",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "[$£€]\\s?\\d+[^.\\n]{0,25}(per|/)\\s?(user|month|year|project)" },
+      "applies_to": "all", "exemplar_pass": ["microsoft", "salesforce"], "level": "differentiator", "owner": "coach",
+      "target": "pricing_info", "action": "add", "effort": "hours",
+      "unknown_when": [{ "absent": { "scope": ["links"], "pattern": "/(pricing|plans)\\b|(^|\\n)(pricing|plans)\\b" } }],
+      "template": "If you have standard packages, show a starting price with the unit ('from [price] per month'). If every job is custom, say 'Free quote within [hours] hours'.",
+      "quote_ids": []
+    },
+    {
+      "id": "ent.trust_links", "title": "Link About, Contact, Privacy and Terms from the footer",
+      "shared": null, "detect": { "kind": "regex", "scope": ["links"], "all": ["\\babout\\b", "\\bcontact\\b", "\\bprivacy\\b", "\\bterms\\b"] },
+      "applies_to": "all", "exemplar_pass": ["microsoft", "salesforce", "deloitte"], "level": "differentiator", "owner": "coach",
+      "target": "policy_pages", "action": "add", "effort": "hours",
+      "unknown_when": ["footer_empty"],
+      "template": "Add footer links to About, Contact, Privacy and Terms. Larger buyers check these before they call.",
+      "quote_ids": []
+    },
+    {
+      "id": "ent.font_families", "title": "Use one typeface for text and at most one for headings",
+      "shared": { "id": "font_families", "params": { "max": 2 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["microsoft", "ibm", "salesforce", "siemens", "deloitte"], "level": "pattern", "owner": "coach",
+      "target": "typeface", "action": "change", "effort": "half-day",
+      "template": "Your site uses {n} different fonts ({fonts}). Pick one for text and at most one for headings.",
+      "quote_ids": []
+    },
+    {
+      "id": "ent.meta_description", "title": "Write a search snippet of about 150 characters",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["microsoft", "ibm", "salesforce", "siemens", "deloitte"], "level": "pattern", "owner": "searchability",
+      "target": "meta_description", "action": "change", "effort": "hours",
+      "template": "Write 1 to 2 sentences saying what you do and for whom.",
+      "quote_ids": []
+    },
+    {
+      "id": "ent.accent_restraint", "title": "Keep one brand colour for buttons and links",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["ibm", "salesforce", "siemens", "deloitte"], "level": "pattern", "owner": "design-slop",
+      "target": "accent_colour", "action": "change", "effort": "half-day",
+      "template": "Keep one brand colour for buttons and links, and use greys for the rest.",
+      "quote_ids": []
+    }
+  ],
+  "quotes": [
+    { "id": "microsoft-1", "exemplar": "microsoft", "url": "https://www.microsoft.com/en-us/", "text": "Grow your business with Microsoft Teams", "context": "benefit plus product headline", "verified": "2026-11-16", "expires": null },
+    { "id": "microsoft-2", "exemplar": "microsoft", "url": "https://www.microsoft.com/en-us/", "text": "Online meetings, chat, real-time collaboration, and shared cloud storage—all in one place.", "context": "one-line what-it-is", "verified": "2026-11-16", "expires": null },
+    { "id": "microsoft-3", "exemplar": "microsoft", "url": "https://www.microsoft.com/en-us/", "text": "Save up to $1,200 on an eligible Surface Pro or Surface Laptop", "context": "holiday promotion", "verified": "2026-11-16", "expires": "2026-12-01" },
+    { "id": "microsoft-4", "exemplar": "microsoft", "url": "https://www.microsoft.com/en-us/microsoft-365/business", "text": "Discover how Microsoft 365 helps real estate professionals manage property listings, communicate with clients, and streamline contracts", "context": "persona segmentation", "verified": "2026-11-16", "expires": null },
+    { "id": "ibm-1", "exemplar": "ibm", "url": "https://www.ibm.com/us-en", "text": "Your business, always current", "context": "4-word H1", "verified": "2026-11-16", "expires": null },
+    { "id": "ibm-2", "exemplar": "ibm", "url": "https://www.ibm.com/us-en", "text": "Bring applications, data and workflows together so work moves faster, like Komatsu Australia did by cutting file integration time by 80%", "context": "outcome tied to a named customer", "verified": "2026-11-16", "expires": null },
+    { "id": "ibm-3", "exemplar": "ibm", "url": "https://www.ibm.com/us-en", "text": "10x faster infrastructure deployment: from days to hours", "context": "before and after metric", "verified": "2026-11-16", "expires": null },
+    { "id": "ibm-4", "exemplar": "ibm", "url": "https://www.ibm.com/about", "text": "IBM brings together software, consulting and infrastructure to help clients solve the business challenges that matter most.", "context": "plain what-we-do statement", "verified": "2026-11-16", "expires": null },
+    { "id": "salesforce-1", "exemplar": "salesforce", "url": "https://www.salesforce.com/", "text": "Get started with the #1 AI CRM", "context": "category claim H1", "verified": "2026-11-16", "expires": null },
+    { "id": "salesforce-2", "exemplar": "salesforce", "url": "https://www.salesforce.com/", "text": "It was so fast and easy to ground our agents in the right data and test as we went.", "context": "testimonial body", "verified": "2026-11-16", "expires": null },
+    { "id": "salesforce-3", "exemplar": "salesforce", "url": "https://www.salesforce.com/", "text": "Senior Salesforce Administrator, Good360", "context": "role and company under that testimonial", "verified": "2026-11-16", "expires": null },
+    { "id": "salesforce-4", "exemplar": "salesforce", "url": "https://www.salesforce.com/", "text": "Source: 2026 Salesforce Success Metrics Global Highlights", "context": "dated source under a stat", "verified": "2026-11-16", "expires": null },
+    { "id": "siemens-1", "exemplar": "siemens", "url": "https://www.siemens.com/en-us/", "text": "What if AI could do an engineer’s most tedious work?", "context": "pain-naming question H1", "verified": "2026-11-16", "expires": null },
+    { "id": "siemens-2", "exemplar": "siemens", "url": "https://www.siemens.com/en-us/", "text": "Now available for more than 600,000 TIA Portal users.", "context": "user-base number in the hero", "verified": "2026-11-16", "expires": null },
+    { "id": "siemens-3", "exemplar": "siemens", "url": "https://www.siemens.com/en-us/", "text": "upgrading 23 stations and 65 track kilometers across Brooklyn and Queens.", "context": "news item with numbers and places", "verified": "2026-11-16", "expires": "2027-03-01" },
+    { "id": "siemens-4", "exemplar": "siemens", "url": "https://www.siemens.com/en-us/company/about/", "text": "From a workshop in a back courtyard in Berlin to a global corporation", "context": "origin story", "verified": "2026-11-16", "expires": null },
+    { "id": "deloitte-1", "exemplar": "deloitte", "url": "https://www.deloitte.com/us/en.html", "text": "Board governance of human capital in the age of AI", "context": "thought-leadership H1", "verified": "2026-11-16", "expires": "2027-01-31" },
+    { "id": "deloitte-2", "exemplar": "deloitte", "url": "https://www.deloitte.com/us/en.html", "text": "Insights from 800+ leaders in 50+ countries on governing technology and human capital together", "context": "sample size as credibility", "verified": "2026-11-16", "expires": "2027-01-31" },
+    { "id": "deloitte-3", "exemplar": "deloitte", "url": "https://www.deloitte.com/us/en.html", "text": "Connecting the dots. That’s how progress happens.", "context": "brand line", "verified": "2026-11-16", "expires": null },
+    { "id": "deloitte-4", "exemplar": "deloitte", "url": "https://www.deloitte.com/us/en/about.html", "text": "including nearly 90% of the Fortune 500", "context": "client-share proof", "verified": "2026-11-16", "expires": null }
+  ],
+  "excluded": ["Scale and jargon ('300,000 employees', 'Agentic Enterprise') are not copied into templates: writing discipline, not scale"]
+}

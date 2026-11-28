@@ -1,0 +1,174 @@
+{
+  "category": "local-services",
+  "label": "local service business",
+  "version": "2026-11-16.1",
+  "fetched": "2026-11-16",
+  "verified": "2026-11-16",
+  "review_by": "2026-12-14",
+  "source": "docs/exemplars/local-services.md",
+  "subtypes": ["clinic", "trades", "restaurant", "salon-spa", "law-accounting"],
+  "exemplars": [
+    { "id": "tend", "name": "Tend Dental", "urls": ["https://www.hellotend.com/", "https://www.hellotend.com/site/studios/flatiron"], "subtype": "clinic" },
+    { "id": "heyday", "name": "Heyday", "urls": ["https://www.heydayskincare.com/", "https://www.heydayskincare.com/pages/the-essential-facial"], "subtype": "salon-spa" },
+    { "id": "parker", "name": "Parker & Sons", "urls": ["https://www.parkerandsons.com/", "https://www.parkerandsons.com/plumbing/plumbing-repair"], "subtype": "trades" },
+    { "id": "romano", "name": "Romano Law", "urls": ["https://www.romanolaw.com/", "https://www.romanolaw.com/business/flat-rates/"], "subtype": "law-accounting" },
+    { "id": "zuni", "name": "Zuni Café", "urls": ["https://www.zunicafe.com/", "https://zunicafe.com/history/"], "subtype": "restaurant" }
+  ],
+  "checks": [
+    {
+      "id": "local.headline", "title": "Put one short line of real text at the top saying what you do",
+      "shared": { "id": "headline_words", "params": { "min": 1, "max": 12 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["tend", "heyday", "parker", "romano"], "level": "pattern", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "hours",
+      "template": "Your top headline is {state}. Put one short line of real text at the top saying what you do, like '[service] in [town]', so customers and Google can read it.",
+      "quote_ids": ["tend-1", "romano-1"]
+    },
+    {
+      "id": "local.book_or_call", "title": "Make the next step one tap: a phone link or 'Book now' at the top",
+      "shared": null, "detect": { "kind": "regex", "scope": ["header", "hero"], "pattern": "tel:|\\bbook\\b|schedule|reserve|appointment" },
+      "applies_to": "all", "exemplar_pass": ["tend", "heyday", "parker", "romano", "zuni"], "level": "pattern", "owner": "coach",
+      "target": "call_to_action", "action": "add", "effort": "hours",
+      "template": "Make the next step one tap: put a clickable phone number or a 'Book now' button at the top of the page.",
+      "quote_ids": []
+    },
+    {
+      "id": "local.cta_verb", "title": "Say what the main button does: 'Book a cleaning', 'Get a free quote'",
+      "shared": { "id": "cta_label", "params": { "max_words": 5, "verbs": "^(book|schedule|call|reserve|get|order|request)\\b" } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["tend", "heyday", "parker", "romano"], "level": "pattern", "owner": "coach",
+      "target": "call_to_action", "action": "change", "effort": "hours",
+      "template": "Your main button says '{cta}'. Say what happens instead: 'Book a cleaning', 'Get a free quote', 'Reserve a table'.",
+      "quote_ids": []
+    },
+    {
+      "id": "local.hero_number", "title": "Put one real number near the top: years, reviews or a starting price",
+      "shared": { "id": "hero_number", "params": { "min": 1 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["tend", "heyday", "parker", "zuni"], "level": "pattern", "owner": "coach", "kind": "needs-input",
+      "target": "proof_numbers", "action": "add", "effort": "hours",
+      "template": "Add one real number near the top: years in business, number of reviews, response time, or a starting price. Numbers are believed; adjectives are skipped. Only you know the figure.",
+      "quote_ids": ["tend-3", "heyday-2"]
+    },
+    {
+      "id": "local.review_volume", "title": "Show your review count and rating as numbers",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "\\b[\\d,]{2,}\\+?\\s*(five[- ]star\\s*)?(google\\s*)?reviews\\b|\\b\\d\\.\\d\\s*(average|stars?|rating)|\\d+%\\s*of\\s*(our\\s*)?reviews|\\b(more than|over)\\s+[\\d,]{3,}\\b[^.]{0,120}\\breview" },
+      "applies_to": "all", "exemplar_pass": ["tend", "heyday", "parker"], "level": "differentiator", "owner": "coach", "kind": "needs-input",
+      "target": "testimonials", "action": "add", "effort": "hours",
+      "template": "If you have good reviews, show the count and rating ('[count] Google reviews, [rating] average') instead of just saying customers love you.",
+      "quote_ids": ["tend-4", "parker-3"]
+    },
+    {
+      "id": "local.testimonial_named", "title": "Sign testimonials with a first name and neighbourhood or job",
+      "shared": { "id": "testimonials_named", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["tend", "parker", "romano"], "level": "differentiator", "owner": "coach",
+      "target": "testimonials", "action": "change", "effort": "hours",
+      "template": "{n} of your testimonials have no names. Ask permission to show first name, last initial and neighbourhood or job (for example 'Maria G., Midtown').",
+      "quote_ids": []
+    },
+    {
+      "id": "local.address_text", "title": "Write the full address as text, not only in a map",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "\\b\\d{1,5}\\s+[A-Z][\\w.' -]{1,40}\\s(St|Street|Ave|Avenue|Dr|Drive|Blvd|Boulevard|Rd|Road|Suite|Lane|Ln|Way|Place|Pl|Market)\\b|\\b[A-Z]{2}\\s\\d{5}\\b|\\b[A-Z]{1,2}\\d[A-Z\\d]?\\s\\d[A-Z]{2}\\b", "flags": "" },
+      "applies_to": "all", "exemplar_pass": ["romano", "zuni"], "level": "differentiator", "owner": "coach",
+      "target": "contact_details", "action": "add", "effort": "hours",
+      "template": "Write your full address as text on the page so people (and Google) can find you. A map alone isn't enough.",
+      "quote_ids": []
+    },
+    {
+      "id": "local.hours_text", "title": "List opening hours on the page",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "(mon|tue|wed|thu|fri|sat|sun)[a-z]*\\.?\\s*((-|–|—|to|through)\\s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*\\.?)?\\s*:?\\s*\\d{1,2}(:\\d\\d)?\\s*(am|pm|a\\.m\\.|p\\.m\\.)|opening hours|hours of operation|open (daily|every day)" },
+      "applies_to": "all", "exemplar_pass": ["tend", "zuni"], "level": "differentiator", "owner": "coach",
+      "target": "contact_details", "action": "add", "effort": "hours",
+      "template": "List your opening hours on the page ('Mon–Fri 8am–5pm'). It's one of the first things people look for.",
+      "quote_ids": ["zuni-3"]
+    },
+    {
+      "id": "local.credentials", "title": "Say why people can trust you: licence, awards or years serving the area",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "licen[sc]ed|license\\s*#|certified|board[- ]certified|insured|bonded|award|since (19|20)\\d\\d|\\d+\\+? years" },
+      "applies_to": "all", "exemplar_pass": ["heyday", "parker", "zuni"], "level": "differentiator", "owner": "coach",
+      "target": "proof_numbers", "action": "add", "effort": "hours",
+      "template": "Tell people why they can trust you: licence number, certifications, or how many years you've been serving [town].",
+      "quote_ids": ["heyday-1", "zuni-1"]
+    },
+    {
+      "id": "local.pricing_signal", "title": "Answer the price question: a starting price, free quote or payment options",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "[$£€]\\s?\\d|flat rates?|free (estimate|consultation|quote)s?|no extra charge|financing|insurance accepted|pricing varies|price list|prices from" },
+      "applies_to": "all", "exemplar_pass": ["tend", "heyday", "parker", "romano"], "level": "pattern", "owner": "coach",
+      "target": "pricing_info", "action": "add", "effort": "hours",
+      "template": "Price is the question everyone has. Give a starting price, a free-quote promise, or say which insurance and payment plans you take.",
+      "quote_ids": ["parker-4", "heyday-3"]
+    },
+    {
+      "id": "local.people_named", "title": "Show the people who will serve customers, by name",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page", "alts"], "pattern": "\\bDr\\.?\\s[A-Z]|[Mm]eet (the|our) ([Tt]eam|[Dd]entists|[Dd]octors|[Aa]ttorneys|[Ss]tylists|[Ee]stheticians|[Cc]hefs?)|[Oo]ur ([Tt]eam|[Ee]stheticians|[Aa]ttorneys|[Ss]taff)\\b|\\b[Cc]hef\\b", "flags": "" },
+      "applies_to": "all", "exemplar_pass": ["tend", "heyday", "romano", "zuni"], "level": "pattern", "owner": "coach",
+      "target": "team_section", "action": "add", "effort": "half-day",
+      "template": "Show the people who'll actually serve customers: names, a photo, one line each. People choose people.",
+      "quote_ids": []
+    },
+    {
+      "id": "local.nav", "title": "Name menu items the way customers ask, about 7 at the top",
+      "shared": { "id": "nav", "params": { "max": 7, "max_words": 3, "vague": "solutions|offerings|synergy|ecosystem" } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["tend", "heyday"], "level": "differentiator", "owner": "coach",
+      "target": "navigation", "action": "change", "effort": "hours",
+      "template": "Name your menu items the way customers ask, such as 'Services', 'Prices', 'Book'. Keep the top menu to about 7 items.",
+      "quote_ids": []
+    },
+    {
+      "id": "local.superlatives", "title": "Back superlatives with proof",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["parker"], "level": "differentiator", "owner": "text-slop",
+      "target": "stock_phrases", "action": "change", "effort": "hours",
+      "template": "Back each superlative with a source and year, or replace it with a fact.",
+      "quote_ids": []
+    },
+    {
+      "id": "local.schema", "title": "Add LocalBusiness structured data",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["tend", "parker"], "level": "differentiator", "owner": "searchability",
+      "target": "structured_data", "action": "add", "effort": "hours",
+      "template": "Add a LocalBusiness code block with your name, address, phone and hours.",
+      "quote_ids": []
+    },
+    {
+      "id": "local.readability", "title": "Keep body copy at a readable grade",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["tend", "heyday", "parker"], "level": "differentiator", "owner": "content",
+      "target": "body_copy", "action": "change", "effort": "half-day",
+      "template": "Use shorter sentences and everyday words.",
+      "quote_ids": []
+    },
+    {
+      "id": "local.alt_coverage", "title": "Describe images in alt text",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["tend", "parker", "zuni"], "level": "differentiator", "owner": "access",
+      "target": "image_alt", "action": "add", "effort": "hours",
+      "template": "Add a short alt text to each image.",
+      "quote_ids": []
+    }
+  ],
+  "quotes": [
+    { "id": "tend-1", "exemplar": "tend", "url": "https://www.hellotend.com/", "text": "Look forward to going to the dentist", "context": "H1", "verified": "2026-11-16", "expires": null },
+    { "id": "tend-2", "exemplar": "tend", "url": "https://www.hellotend.com/", "text": "Whether it’s been 6 months or 6 years, we make it easy to get back to the dentist with no judgment, ever.", "context": "subhead naming the barrier", "verified": "2026-11-16", "expires": null },
+    { "id": "tend-3", "exemplar": "tend", "url": "https://www.hellotend.com/", "text": "Over 8,000 five star reviews", "context": "proof number", "verified": "2026-11-16", "expires": null },
+    { "id": "tend-4", "exemplar": "tend", "url": "https://www.hellotend.com/site/studios/flatiron", "text": "477 Google Reviews", "context": "review count with its source", "verified": "2026-11-16", "expires": null },
+    { "id": "heyday-1", "exemplar": "heyday", "url": "https://www.heydayskincare.com/", "text": "Our licensed Estheticians deliver results backed by 100 hours of advanced Heyday training and over 1 million Heyday facials under their belts.", "context": "credentials with numbers", "verified": "2026-11-16", "expires": null },
+    { "id": "heyday-2", "exemplar": "heyday", "url": "https://www.heydayskincare.com/", "text": "92% of reviews are 5 stars, and the transformations speak volumes.", "context": "review share", "verified": "2026-11-16", "expires": null },
+    { "id": "heyday-3", "exemplar": "heyday", "url": "https://www.heydayskincare.com/", "text": "Book your first Essential Facial and see what your skin’s been missing. Pricing varies by studio.", "context": "booking line with pricing note", "verified": "2026-11-16", "expires": null },
+    { "id": "heyday-4", "exemplar": "heyday", "url": "https://www.heydayskincare.com/pages/the-essential-facial", "text": "Each 50-minute treatment starts with a skin analysis", "context": "service page", "verified": "2026-11-16", "expires": null },
+    { "id": "parker-1", "exemplar": "parker", "url": "https://www.parkerandsons.com/", "text": "We're Not Your Average Joe!", "context": "H1, the weakest of the five", "verified": "2026-11-16", "expires": null },
+    { "id": "parker-2", "exemplar": "parker", "url": "https://www.parkerandsons.com/", "text": "We show up on time. We fix it right. And we treat your home like it’s our own.", "context": "promise", "verified": "2026-11-16", "expires": null },
+    { "id": "parker-3", "exemplar": "parker", "url": "https://www.parkerandsons.com/", "text": "What More Than 15,000 People Are Saying", "context": "review volume heading", "verified": "2026-11-16", "expires": null },
+    { "id": "parker-4", "exemplar": "parker", "url": "https://www.parkerandsons.com/plumbing/plumbing-repair", "text": "No Extra Charge for Nights, Weekends, or Holidays", "context": "price fear defused", "verified": "2026-11-16", "expires": null },
+    { "id": "romano-1", "exemplar": "romano", "url": "https://www.romanolaw.com/", "text": "Premium Legal Services. Proactive Counsel. Flat Rates.", "context": "H1", "verified": "2026-11-16", "expires": null },
+    { "id": "romano-2", "exemplar": "romano", "url": "https://www.romanolaw.com/", "text": "To demystify law. To help our clients find calm. To ignite growth and success by reducing legal stress.", "context": "purpose", "verified": "2026-11-16", "expires": null },
+    { "id": "romano-3", "exemplar": "romano", "url": "https://www.romanolaw.com/", "text": "We follow up with them, before they follow up with us.", "context": "values", "verified": "2026-11-16", "expires": null },
+    { "id": "romano-4", "exemplar": "romano", "url": "https://www.romanolaw.com/business/flat-rates/", "text": "Romano Law is on a mission to abolish the billable hour.", "context": "pricing model", "verified": "2026-11-16", "expires": null },
+    { "id": "zuni-1", "exemplar": "zuni", "url": "https://www.zunicafe.com/", "text": "Zuni Café won the James Beard Foundation Award for ‘Outstanding Restaurant’ in 2003 and ‘Outstanding Service’ in 2018.", "context": "awards with years", "verified": "2026-11-16", "expires": null },
+    { "id": "zuni-2", "exemplar": "zuni", "url": "https://www.zunicafe.com/", "text": "Some of our classics include house-cured anchovies, Zuni Caesar salad, and our Zuni roast chicken for two.", "context": "named dishes", "verified": "2026-11-16", "expires": null },
+    { "id": "zuni-3", "exemplar": "zuni", "url": "https://www.zunicafe.com/", "text": "We take reservations up to 60-days in advance.", "context": "booking rule", "verified": "2026-11-16", "expires": null },
+    { "id": "zuni-4", "exemplar": "zuni", "url": "https://zunicafe.com/history/", "text": "Zuni Café was founded in 1979, by Billy West – “with a huge heart and exactly ten thousand dollars.”", "context": "history page", "verified": "2026-11-16", "expires": null }
+  ],
+  "excluded": [
+    "bonney.com anti-pattern observations: HTTP 520 on re-fetch, unconfirmed",
+    "russanddaughters.com, tartinebakery.com, rudysbarbershop.com, silaservices.com, kruzeconsulting.com: rejected candidates",
+    "zingermansdeli.com and goettl.com: 403"
+  ]
+}

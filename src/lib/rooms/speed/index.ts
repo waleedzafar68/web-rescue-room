@@ -1,0 +1,452 @@
+// Speed (PLAN step 3): Google's Lighthouse performance and best-practices results from the one
+// PSI call, plus a few cause checks on the server HTML that stand alone when PSI fails. The
+// score is Google's, unmodified. The app's own server-side timing is never used as a speed
+// measure: it is not what a visitor on a phone experiences.
+
+import { load } from "cheerio";
+import { z } from "zod";
+import type {
+  Fact,
+  FactValue,
+  Finding,
+  PageContext,
+  PsiAudit,
+  Rebuttal,
+  RebuttalInput,
+  Room,
+  RoomResult,
+  ScoreLine,
+  Severity,
+  Target,
+  LlmClient,
+} from "@/lib/contracts";
+import { severityRank } from "@/lib/score";
+import { ADVICE, AUDIT_RULES, CLS, DOM_ELEMENTS, LCP_MS, METRICS, SPEED_SYSTEM, TBT_MS, savingsSeverity } from "./rules";
+
+const SKIP_MODES = new Set(["notApplicable", "manual", "informative", "error", "unknown"]);
+const LABEL = "Google Lighthouse performance score (lab data, mobile)";
+
+const snake = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 3)}...` : s);
+
+// shortcut: last two host labels (three for a two-letter country code after a short label, as in
+// co.uk), not the public suffix list; upgrade if third-party counts look wrong on unusual TLDs.
+export function siteOf(host: string): string {
+  const p = host.toLowerCase().replace(/^www\./, "").split(".");
+  const n = p.length > 2 && p[p.length - 1].length === 2 && p[p.length - 2].length <= 3 ? 3 : 2;
+  return p.slice(-n).join(".");
+}
+
+function hostOf(u: string): string | null {
+  try {
+    return new URL(u).hostname;
+  } catch {
+    return null;
+  }
+}
+
+function failing(a: PsiAudit | undefined): a is PsiAudit {
+  return !!a && a.score !== null && a.score < 0.9 && !SKIP_MODES.has(a.scoreDisplayMode);
+}
+
+// First element snippet in an audit's rows: insight audits flatten to "snippet", older table
+// audits to "node.snippet".
+function firstSnippet(a: PsiAudit | undefined): string | null {
+  for (const row of a?.items ?? [])
+    for (const [k, v] of Object.entries(row)) if ((k === "snippet" || k.endsWith(".snippet")) && typeof v === "string" && v) return v;
+  return null;
+}
+
+function elementType(snippet: string | null): "image" | "video" | "text" | "unknown" {
+  if (!snippet) return "unknown";
+  if (/^<(img|picture|image|svg)\b/i.test(snippet)) return "image";
+  if (/^<video\b/i.test(snippet)) return "video";
+  return "text";
+}
+
+// Facts from the server HTML: the plan's cause phrases that can be read without a browser.
+export function htmlFacts(ctx: PageContext): Fact[] {
+  const $ = load(ctx.html);
+  const site = siteOf(hostOf(ctx.finalUrl) ?? "");
+  const thirdParty = [
+    ...new Set(ctx.resources.scripts.map(hostOf).filter((h): h is string => !!h && siteOf(h) !== site)),
+  ];
+  const blocking = $("head script[src]")
+    .toArray()
+    .filter((el) => !$(el).is("[async], [defer], [type=module]"))
+    .map((el) => $(el).attr("src") ?? "");
+  const imgs = $("img").toArray().filter((el) => !($(el).attr("src") ?? "").startsWith("data:"));
+  const unsized = imgs.filter((el) => !$(el).attr("width") || !$(el).attr("height"));
+  const inlineCss = $("style")
+    .toArray()
+    .reduce((n, el) => n + Buffer.byteLength($(el).text()), 0);
+  const fonts = $('link[href*="fonts.googleapis.com/css"]')
+    .toArray()
+    .map((el) => $(el).attr("href") ?? "")
+    .filter((h) => !/[?&]display=(swap|optional|fallback)/.test(h));
+  const chain = [...ctx.redirects.map((r) => r.url), ctx.finalUrl];
+  return [
+    { id: "speed.script_count", value: ctx.resources.scripts.length, source: "html", label: "Script files the page loads" },
+    { id: "speed.third_party_script_hosts", value: thirdParty.slice(0, 20), source: "html", label: "Other companies' servers the page loads scripts from" },
+    {
+      id: "speed.blocking_head_scripts",
+      value: blocking.length,
+      source: "html",
+      label: "Scripts in the page head without async or defer",
+      ...(blocking[0] ? { evidence: clip(blocking[0], 300) } : {}),
+    },
+    { id: "speed.image_count", value: imgs.length, source: "html", label: "Images in the server HTML" },
+    {
+      id: "speed.images_without_dimensions",
+      value: unsized.length,
+      source: "html",
+      label: "Images without width and height",
+      ...(unsized[0] ? { evidence: clip($(unsized[0]).attr("src") ?? "", 300) } : {}),
+    },
+    { id: "speed.html_element_count", value: $("*").length, source: "html", label: "Elements in the server HTML (before scripts run)" },
+    { id: "speed.inline_css_bytes", value: inlineCss, source: "html", label: "Bytes of CSS inlined in the page" },
+    { id: "speed.google_fonts_without_swap", value: fonts.slice(0, 5), source: "html", label: "Google Fonts links without display=swap" },
+    {
+      id: "speed.redirect_count",
+      value: ctx.redirects.length,
+      source: "headers",
+      label: "Redirects before the page",
+      ...(ctx.redirects.length ? { evidence: clip(chain.join(" -> "), 300) } : {}),
+    },
+  ];
+}
+
+function psiFacts(psi: Extract<Awaited<PageContext["psi"]>, { ok: true }>): Fact[] {
+  const facts: Fact[] = [];
+  const perf = psi.categories.performance;
+  facts.push(
+    { id: "psi.performance_score", value: perf?.score ?? null, source: "psi", label: LABEL },
+    { id: "psi.best_practices_score", value: psi.categories["best-practices"]?.score ?? null, source: "psi", label: "Google Lighthouse best-practices score" },
+    { id: "psi.lighthouse_version", value: psi.lighthouseVersion, source: "psi", label: "Lighthouse version and test time", evidence: psi.fetchTime },
+  );
+  for (const m of METRICS) {
+    const a = psi.audits[m.audit];
+    if (typeof a?.numericValue !== "number") continue;
+    const value = m.unit === "ms" ? Math.round(a.numericValue) : Math.round(a.numericValue * 1000) / 1000;
+    facts.push({ id: m.fact, value, source: "psi", label: m.label, ...(a.displayValue ? { evidence: a.displayValue } : {}) });
+  }
+  const breakdown = (perf?.auditRefs ?? [])
+    .filter((r) => r.weight > 0)
+    .map((r) => {
+      const a = psi.audits[r.id];
+      return { metric: r.id, title: a?.title ?? r.id, display: a?.displayValue ?? null, score: a?.score ?? null, weight: r.weight };
+    });
+  if (breakdown.length) facts.push({ id: "psi.score_breakdown", value: breakdown, source: "psi", label: "How Lighthouse weighs each lab metric" });
+
+  const lcpAudit = ["lcp-breakdown-insight", "largest-contentful-paint-element", "lcp-discovery-insight"].map((id) => psi.audits[id]).find((a) => firstSnippet(a));
+  const snippet = firstSnippet(lcpAudit);
+  if (snippet) {
+    facts.push(
+      { id: "psi.lcp_element", value: clip(snippet, 300), source: "psi", label: "The element Lighthouse timed as the main content", evidence: clip(snippet, 300) },
+      { id: "psi.lcp_element_type", value: elementType(snippet), source: "psi", label: "Kind of main-content element" },
+    );
+  }
+  const tp = psi.audits["third-parties-insight"] ?? psi.audits["third-party-summary"];
+  const entities = [...new Set((tp?.items ?? []).map((r) => r.entity).filter((e): e is string => typeof e === "string" && !!e))];
+  if (entities.length) facts.push({ id: "psi.third_party_entities", value: entities.slice(0, 10), source: "psi", label: "Third parties Lighthouse saw loading" });
+
+  for (const [id, a] of Object.entries(psi.audits)) {
+    if (!AUDIT_RULES[id] || !failing(a)) continue;
+    const value: { [k: string]: FactValue } = { score: a.score };
+    if (a.savingsMs !== undefined) value.savingsMs = Math.round(a.savingsMs);
+    if (a.savingsBytes !== undefined) value.savingsBytes = Math.round(a.savingsBytes);
+    const ev = a.displayValue || firstSnippet(a) || String(Object.values(a.items?.[0] ?? {}).find((v) => typeof v === "string") ?? "");
+    facts.push({ id: `psi.audit_${snake(id)}`, value, source: "psi", label: a.title, ...(ev ? { evidence: clip(ev, 300) } : {}) });
+  }
+  if (psi.runWarnings.length) facts.push({ id: "psi.run_warnings", value: psi.runWarnings.map((w) => clip(w, 200)), source: "psi", label: "Warnings from Google's test run" });
+  return facts;
+}
+
+type Draft = Omit<Finding, "id" | "room">;
+
+function draft(target: Target, severity: Severity, factIds: string[], over: Partial<Draft> = {}): Draft {
+  const adv = ADVICE[target]!;
+  return {
+    kind: "issue",
+    title: adv.title,
+    severity,
+    status: "measured",
+    confidence: "confirmed",
+    factIds,
+    target,
+    action: "change",
+    effort: adv.effort,
+    impact: adv.impact,
+    recommendation: adv.recommendation,
+    ...(adv.learnMoreUrl ? { learnMoreUrl: adv.learnMoreUrl } : {}),
+    ...over,
+  };
+}
+
+const num = (v: FactValue | undefined) => (typeof v === "number" ? v : null);
+const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+
+// Code-only findings and score working from the facts. Exported for tests.
+export function analyse(facts: Fact[]): { findings: Finding[]; score: number | null; working: RoomResult["working"]; notes: string[]; psiOk: boolean; psiDetail: string } {
+  const F = Object.fromEntries(facts.map((f) => [f.id, f]));
+  const psiOk = F["psi.status"]?.value === "ok";
+  const byTarget = new Map<Target, Draft>();
+  const add = (d: Draft) => {
+    const prev = byTarget.get(d.target);
+    if (!prev) return void byTarget.set(d.target, d);
+    prev.factIds = [...new Set([...prev.factIds, ...d.factIds])];
+    prev.evidence = [...new Set([...(prev.evidence ?? []), ...(d.evidence ?? [])])].slice(0, 3);
+    if (severityRank(d.severity) < severityRank(prev.severity)) prev.severity = d.severity;
+  };
+  const notes: string[] = [];
+
+  if (psiOk) {
+    const lcp = num(F["psi.lcp_ms"]?.value);
+    if (lcp !== null && lcp > LCP_MS.good) {
+      const kind = F["psi.lcp_element_type"]?.value;
+      const target: Target = kind === "image" ? "hero_image" : kind === "video" ? "hero_media" : "render_blocking";
+      add(
+        draft(target, lcp > LCP_MS.poor ? "high" : "medium", ["psi.lcp_ms", ...(F["psi.lcp_element"] ? ["psi.lcp_element"] : [])], {
+          title: `The main content takes ${secs(lcp)} to appear on Google's test phone`,
+          impact: "high",
+          evidence: [F["psi.lcp_element"]?.evidence].filter((e): e is string => !!e).map((e) => clip(e, 200)),
+        }),
+      );
+    }
+    const cls = num(F["psi.cls"]?.value);
+    if (cls !== null && cls > CLS.good)
+      add(draft("layout_shift", cls > CLS.poor ? "high" : "medium", ["psi.cls"], { title: `Content jumps while loading (layout shift ${cls}, lab)` }));
+    const tbt = num(F["psi.tbt_ms"]?.value);
+    if (tbt !== null && tbt > TBT_MS.good)
+      add(
+        draft("javascript_weight", tbt > TBT_MS.poor ? "medium" : "low", ["psi.tbt_ms"], {
+          title: `The page is busy for ${Math.round(tbt)} ms and slow to respond to taps (lab)`,
+        }),
+      );
+    for (const [id, rule] of Object.entries(AUDIT_RULES)) {
+      const f = F[`psi.audit_${snake(id)}`];
+      if (!f) continue;
+      const v = (f.value ?? {}) as { savingsMs?: number; savingsBytes?: number };
+      add(
+        draft(rule.target, savingsSeverity(v.savingsMs, v.savingsBytes, rule.severity), [f.id], {
+          evidence: [clip(`${f.label}${f.evidence ? `: ${f.evidence}` : ""}`, 200)],
+        }),
+      );
+    }
+    notes.push(
+      "Lab data from one Lighthouse run on Google's test phone, not from real visitors. After a fix, do not expect real-visitor figures to change at once.",
+      "Interaction speed for real visitors (INP) needs field data; Total Blocking Time is the lab stand-in.",
+    );
+    if (Array.isArray(F["psi.run_warnings"]?.value)) notes.push("Google's test run reported warnings, so treat these numbers with care.");
+  } else {
+    // Google's test did not run: say so, and report the causes visible in the server HTML.
+    byTarget.set("audit_coverage", {
+      kind: "advisory",
+      title: "Google's speed test could not run, so there is no lab score",
+      severity: "info",
+      status: "not-measured",
+      confidence: "confirmed",
+      factIds: ["psi.status"],
+      target: "audit_coverage",
+      action: "change",
+      effort: "hours",
+      impact: "low",
+      recommendation: "Run the audit again later; the checks below come from the page HTML only.",
+    });
+    const blocking = num(F["speed.blocking_head_scripts"]?.value) ?? 0;
+    if (blocking > 0)
+      add(
+        draft("render_blocking", blocking >= 3 ? "medium" : "low", ["speed.blocking_head_scripts"], {
+          title: `${blocking} script${blocking > 1 ? "s" : ""} in the page head hold up the first paint`,
+          confidence: "likely",
+        }),
+      );
+    const unsized = num(F["speed.images_without_dimensions"]?.value) ?? 0;
+    if (unsized > 0)
+      add(
+        draft("layout_shift", unsized >= 5 ? "medium" : "low", ["speed.images_without_dimensions"], {
+          title: `${unsized} image${unsized > 1 ? "s have" : " has"} no width and height, so content may jump`,
+          confidence: "likely",
+        }),
+      );
+    const els = num(F["speed.html_element_count"]?.value) ?? 0;
+    if (els > DOM_ELEMENTS.warn)
+      add(
+        draft("dom_size", els > DOM_ELEMENTS.high ? "medium" : "low", ["speed.html_element_count"], {
+          title: `The page has ${els.toLocaleString("en-GB")} elements before any script runs`,
+          confidence: "likely",
+        }),
+      );
+    const hosts = Array.isArray(F["speed.third_party_script_hosts"]?.value) ? (F["speed.third_party_script_hosts"]!.value as string[]) : [];
+    if (hosts.length >= 3)
+      add(
+        draft("third_party_scripts", hosts.length >= 6 ? "medium" : "low", ["speed.third_party_script_hosts"], {
+          title: `Scripts load from ${hosts.length} other companies' servers`,
+          confidence: "likely",
+          evidence: hosts.slice(0, 3),
+        }),
+      );
+    const fonts = F["speed.google_fonts_without_swap"]?.value;
+    if (Array.isArray(fonts) && fonts.length) add(draft("font_loading", "low", ["speed.google_fonts_without_swap"], { confidence: "likely" }));
+    notes.push("Google's lab test was unavailable, so these causes come from the page HTML alone, before any script runs.");
+  }
+
+  const hops = num(F["speed.redirect_count"]?.value) ?? 0;
+  if (hops >= 2)
+    add(
+      draft("redirects", "low", ["speed.redirect_count"], {
+        title: `Visitors pass through ${hops} redirects before the page`,
+        evidence: F["speed.redirect_count"]?.evidence ? [clip(F["speed.redirect_count"].evidence, 200)] : [],
+      }),
+    );
+  const inline = num(F["speed.inline_css_bytes"]?.value) ?? 0;
+  // Over ~50 KB it is bulk CSS rather than first-screen CSS, so it is not offered as a strength.
+  if (inline >= 1024 && inline <= 50_000)
+    add(draft("inline_css", "info", ["speed.inline_css_bytes"], { kind: "strength", action: "keep", confidence: "likely" }));
+  notes.push("The audit never uses its own server's timing as a speed measure: it is not what a visitor on a phone sees.");
+
+  const findings: Finding[] = [...byTarget.values()]
+    .map(({ evidence, ...d }) => ({ ...d, ...(evidence?.length ? { evidence } : {}), id: `speed.${d.target}`, room: "speed" as const }))
+    .sort((a, b) => severityRank(a.severity) - severityRank(b.severity));
+
+  const score = psiOk ? num(F["psi.performance_score"]?.value) : null;
+  let working: RoomResult["working"] = null;
+  if (score !== null) {
+    const breakdown = (Array.isArray(F["psi.score_breakdown"]?.value) ? F["psi.score_breakdown"]!.value : []) as {
+      metric: string;
+      title: string;
+      display: string | null;
+      score: number | null;
+      weight: number;
+    }[];
+    const lines: ScoreLine[] = breakdown.map((b) => {
+      const fact = METRICS.find((m) => m.audit === b.metric)?.fact;
+      return {
+        check: `${b.title}${b.display ? ` ${b.display}` : ""}`,
+        result: b.score === null ? "not-measured" : b.score >= 0.9 ? "pass" : b.score >= 0.5 ? "partial" : "fail",
+        points: b.score === null ? 0 : Math.round(b.score * b.weight * 10) / 10,
+        outOf: b.weight,
+        factIds: ["psi.score_breakdown", ...(fact && F[fact] ? [fact] : [])],
+      };
+    });
+    const bp = num(F["psi.best_practices_score"]?.value);
+    if (bp !== null)
+      lines.push({ check: `Best practices, Google's separate score: ${bp} of 100`, result: "advisory", points: 0, factIds: ["psi.best_practices_score"] });
+    working = {
+      method: "Google's Lighthouse performance score, shown unmodified: each lab metric's score times its weight, summed.",
+      lines,
+    };
+  }
+  const psiDetail = F["psi.status"]?.evidence ?? "Google's lab test was unavailable.";
+  return { findings, score, working, notes, psiOk, psiDetail };
+}
+
+// The helper renders facts as established by code, so page-controlled text (quoted tags, element
+// snippets, attribute strings) is kept out of them: values from the page's own files and every
+// evidence quote are dropped. Shared with Access.
+const PAGE_SOURCES = new Set<Fact["source"]>(["html", "headers", "robots", "sitemap", "stylesheet", "script", "image", "linked-page"]);
+export function promptFacts(facts: Fact[]): Fact[] {
+  return facts
+    .filter((f) => f.id !== "psi.lcp_element" && f.id !== "psi.score_breakdown")
+    .filter((f) => !(PAGE_SOURCES.has(f.source) && (typeof f.value === "string" || (typeof f.value === "object" && f.value !== null))))
+    .map((f) => ({ id: f.id, value: f.value, source: f.source, ...(f.label ? { label: f.label } : {}) }));
+}
+
+const RankSchema = z.object({
+  top: z.array(z.object({ findingId: z.string(), why: z.string().min(1).max(400) })).max(3),
+});
+
+export const room: Room = {
+  id: "speed",
+
+  async collect(ctx) {
+    const facts = htmlFacts(ctx);
+    const psi = await ctx.psi;
+    facts.push({
+      id: "psi.status",
+      value: psi.ok ? "ok" : psi.reason,
+      source: "psi",
+      label: "Google lab test status",
+      ...(psi.ok ? {} : { evidence: psi.detail }),
+    });
+    if (psi.ok) facts.push(...psiFacts(psi));
+    return facts;
+  },
+
+  async interpret({ facts }, llm) {
+    const a = analyse(facts);
+    let findings = a.findings;
+    let usedLlm = false;
+    let llmFailure: string | null = null;
+    const issues = findings.filter((f) => f.kind === "issue" && f.status === "measured");
+    if (llm && issues.length) {
+      const r = await llm.json({
+        system: SPEED_SYSTEM,
+        task: `Pick the three findings below that would help a visitor on a phone most, most useful first, and say in one plain sentence why each matters (no new numbers).
+Findings: ${issues.map((f) => `${f.id}: ${f.title}`).join("; ")}
+Answer with {"top":[{"findingId":"speed.hero_image","why":"..."}]}. Example: {"top":[{"findingId":"speed.render_blocking","why":"Visitors see a blank screen until these files arrive."}]}`,
+        facts: promptFacts(facts),
+        schema: RankSchema,
+        maxTokens: 500,
+      });
+      if (r.ok) {
+        const ids = new Set(issues.map((f) => f.id));
+        const top = r.data.top.filter((t) => ids.has(t.findingId)).slice(0, 3);
+        if (top.length) {
+          usedLlm = true;
+          const why = new Map(top.map((t) => [t.findingId, t.why.trim()]));
+          const order = top.map((t) => t.findingId);
+          findings = findings
+            .map((f) => (why.has(f.id) ? { ...f, recommendation: `${f.recommendation} Why it matters: ${clip(why.get(f.id)!, 240)}` } : f))
+            .sort((x, y) => {
+              const ix = order.indexOf(x.id);
+              const iy = order.indexOf(y.id);
+              return (ix < 0 ? 9 : ix) - (iy < 0 ? 9 : iy);
+            });
+        }
+      } else llmFailure = r.detail;
+    }
+    return {
+      room: "speed",
+      score: a.score,
+      outOf: 100,
+      scoreLabel: a.psiOk ? LABEL : "No lab score: Google's speed test did not run",
+      working: a.working,
+      findings,
+      notes: a.notes,
+      ...(!a.psiOk
+        ? { degraded: { reason: "psi_unavailable" as const, detail: a.psiDetail } }
+        : llmFailure
+          ? { degraded: { reason: "llm_unavailable" as const, detail: llmFailure } }
+          : {}),
+      usedLlm,
+    };
+  },
+
+  async rebut(input: RebuttalInput, llm: LlmClient): Promise<Rebuttal | null> {
+    return rebuttal("speed", SPEED_SYSTEM, input, llm);
+  },
+};
+
+const RebutSchema = z.object({ text: z.string().min(1).max(600), concedes: z.boolean() });
+
+// One short reply in a disagreement, at most about 60 words.
+export async function rebuttal(roomId: "speed" | "access", system: string, input: RebuttalInput, llm: LlmClient): Promise<Rebuttal | null> {
+  const mine = input.conflict[input.side];
+  const theirs = input.conflict[input.side === "a" ? "b" : "a"];
+  const r = await llm.json({
+    system,
+    task: `Another room disagrees with your recommendation. Reply in at most 60 plain words: defend it with the cited facts, or concede if their point protects visitors more.
+Yours: ${mine.title}. ${mine.recommendation}
+Theirs (${theirs.room}): ${theirs.title}. ${theirs.recommendation}
+Trade-off: ${input.conflict.tradeoff}${input.conflict.rule ? `. Standing rule: ${input.conflict.rule}` : ""}
+Answer with {"text":"...","concedes":false}. Example: {"text":"Keep the tag, but load it after the page is usable; that keeps measurement and cuts the delay.","concedes":true}`,
+    facts: promptFacts(input.facts),
+    schema: RebutSchema,
+    maxTokens: 300,
+  });
+  if (!r.ok) return null;
+  const words = r.data.text.trim().split(/\s+/);
+  const text = words.length > 70 ? `${words.slice(0, 70).join(" ")}...` : words.join(" ");
+  return { conflictId: input.conflict.id, room: roomId, findingId: mine.findingId, text, concedes: r.data.concedes };
+}

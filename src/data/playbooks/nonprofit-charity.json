@@ -1,0 +1,179 @@
+{
+  "category": "nonprofit-charity",
+  "label": "charity",
+  "version": "2026-11-16.1",
+  "fetched": "2026-11-16",
+  "verified": "2026-11-16",
+  "review_by": "2026-12-14",
+  "source": "docs/exemplars/nonprofit-charity.md",
+  "subtypes": [],
+  "exemplars": [
+    { "id": "charity-water", "name": "charity: water", "urls": ["https://www.charitywater.org/", "https://www.charitywater.org/donate"] },
+    { "id": "msf", "name": "Doctors Without Borders (MSF USA)", "urls": ["https://www.doctorswithoutborders.org/", "https://give.doctorswithoutborders.org/campaign/675296/donate"] },
+    { "id": "wikimedia", "name": "Wikimedia Foundation", "urls": ["https://wikimediafoundation.org/", "https://wikimediafoundation.org/about/"] },
+    { "id": "givedirectly", "name": "GiveDirectly", "urls": ["https://www.givedirectly.org/", "https://www.givedirectly.org/about/"] },
+    { "id": "wwf-uk", "name": "WWF-UK", "urls": ["https://www.wwf.org.uk/", "https://www.wwf.org.uk/about"] }
+  ],
+  "checks": [
+    {
+      "id": "np.mission_headline", "title": "Open with the mission: what you do and for whom, in 5 to 14 words",
+      "shared": { "id": "headline_words", "params": { "min": 5, "max": 14 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["charity-water", "msf", "givedirectly"], "level": "differentiator", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "hours",
+      "template": "Your main headline reads '{h1}'. The best charities open with what they do and for whom, in under 14 words. Try '[verb] [what] for [who] in [where].'",
+      "quote_ids": ["givedirectly-1", "charity-water-1"]
+    },
+    {
+      "id": "np.single_h1", "title": "Use exactly one main heading, and make it the mission line",
+      "shared": { "id": "h1_count", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["msf", "givedirectly", "wwf-uk"], "level": "best-practice", "owner": "coach",
+      "target": "headings", "action": "change", "effort": "hours",
+      "template": "Your page has {n} main headings (H1). Use exactly one, and make it your mission line, so search engines and screen readers know what you do.",
+      "quote_ids": ["givedirectly-1"]
+    },
+    {
+      "id": "np.who_we_are", "title": "Say plainly what you are in the first screen",
+      "shared": null, "detect": { "kind": "regex", "scope": ["hero"], "pattern": "\\b(we are|we're|we’re)\\b|\\bis (a|an|the)\\b[^.\\n]{0,40}\\b(nonprofit|non-profit|charity|organi[sz]ation|foundation)\\b" },
+      "applies_to": "all", "exemplar_pass": ["msf", "wikimedia"], "level": "differentiator", "owner": "coach",
+      "target": "headline", "action": "add", "effort": "hours",
+      "template": "Within the first screen, say plainly what you are: 'We are a [type] charity that [does what] in [place].' Wikimedia does it in seven words.",
+      "quote_ids": ["wikimedia-1", "msf-2"]
+    },
+    {
+      "id": "np.impact_block", "title": "Add a short impact strip with two or three real numbers",
+      "shared": { "id": "stat_count", "params": { "min": 2, "bare": true } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["charity-water", "msf", "wikimedia", "givedirectly", "wwf-uk"], "level": "pattern", "owner": "coach", "kind": "needs-input",
+      "target": "proof_numbers", "action": "add", "effort": "half-day",
+      "template": "Add a short 'our impact' strip with 2 or 3 numbers (people served, projects, years), each with a date. Every top charity in this category has one. Only you know your figures.",
+      "quote_ids": ["wwf-uk-2"]
+    },
+    {
+      "id": "np.gift_outcome", "title": "Tell donors what a gift does: an amount tied to an outcome",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "[$£€]\\s?\\d[\\d,.]*[^.\\n]{0,80}\\b(provides?|brings?|feeds?|gives?|funds?|enough|buys?|covers?|pays? for)\\b" },
+      "applies_to": "all", "exemplar_pass": ["charity-water", "givedirectly"], "level": "differentiator", "owner": "coach", "kind": "needs-input",
+      "target": "pricing_info", "action": "add", "effort": "hours",
+      "template": "Tell donors what their gift does: '[amount] a month [provides outcome].' Use a real cost from your own accounts.",
+      "quote_ids": ["charity-water-3"]
+    },
+    {
+      "id": "np.money_goes", "title": "Say how much of each gift reaches the work, and link your accounts",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page", "links"], "pattern": "\\d{1,3}\\s?%[^.\\n]{0,60}\\b(donations?|funds?|funding|programs?|programmes?|directly)\\b|financials?|annual report|accountab" },
+      "applies_to": "all", "exemplar_pass": ["charity-water", "msf", "givedirectly"], "level": "differentiator", "owner": "coach",
+      "target": "pricing_info", "action": "add", "effort": "hours",
+      "template": "Say how much of each gift reaches the work, and link your accounts or annual report. Donors look for this before giving.",
+      "quote_ids": ["charity-water-4", "givedirectly-2"]
+    },
+    {
+      "id": "np.donate_header", "title": "Put a Donate button in the top bar of every page",
+      "shared": null, "detect": { "kind": "regex", "scope": ["header"], "pattern": "donat|\\bgive\\b" },
+      "applies_to": "all", "exemplar_pass": ["msf", "wikimedia", "givedirectly", "wwf-uk"], "level": "pattern", "owner": "coach",
+      "target": "call_to_action", "action": "add", "effort": "hours",
+      "unknown_when": ["nav_empty"],
+      "template": "Put a 'Donate' button in the top bar of every page, not only at the bottom.",
+      "quote_ids": []
+    },
+    {
+      "id": "np.cta_label", "title": "Start each giving button with a verb, in 1 to 4 words",
+      "shared": { "id": "cta_label", "params": { "max_words": 4 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["charity-water", "msf", "wikimedia", "givedirectly", "wwf-uk"], "level": "pattern", "owner": "coach",
+      "target": "call_to_action", "action": "change", "effort": "hours",
+      "template": "Your buttons say '{cta}'. Use a verb that names the action, such as 'Donate now', 'Give monthly' or 'Sponsor a family'.",
+      "quote_ids": []
+    },
+    {
+      "id": "np.monthly", "title": "Offer a monthly giving option",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page", "links"], "pattern": "monthly" },
+      "applies_to": "all", "exemplar_pass": ["charity-water", "msf", "wikimedia", "givedirectly"], "level": "pattern", "owner": "coach",
+      "target": "call_to_action", "action": "add", "effort": "hours",
+      "template": "Offer a monthly option ('Give monthly'). The leading charities do, because regular gifts let a charity plan ahead.",
+      "quote_ids": []
+    },
+    {
+      "id": "np.trust_marks", "title": "Show your registration and any rating badge near the donate button",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page", "alts"], "pattern": "charity navigator|charitywatch|candid|guidestar|\\bbbb\\b|fundraising regulator|charity commission|acnc|anbi" },
+      "applies_to": "all", "exemplar_pass": ["charity-water", "msf", "givedirectly"], "level": "differentiator", "owner": "coach",
+      "target": "proof_numbers", "action": "add", "effort": "hours",
+      "template": "If you are registered or rated, show it. Add your charity registration and any rating badge in one strip near the donate button.",
+      "quote_ids": []
+    },
+    {
+      "id": "np.legal_identity", "title": "Add your registration number to the footer",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "\\bEIN\\b|501\\(c\\)\\(3\\)|registered charity|charity (number|no\\.?)|\\bABN\\b" },
+      "applies_to": "all", "exemplar_pass": ["charity-water", "msf", "wikimedia"], "level": "differentiator", "owner": "coach",
+      "target": "policy_pages", "action": "add", "effort": "hours",
+      "template": "Add your registration number (for example your EIN or charity number) to the footer. It is a quick trust signal and many donors check it.",
+      "quote_ids": []
+    },
+    {
+      "id": "np.named_stories", "title": "Name the people in your stories, with consent",
+      "shared": { "id": "testimonials_named", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["wikimedia", "givedirectly"], "level": "differentiator", "owner": "coach",
+      "target": "testimonials", "action": "change", "effort": "hours",
+      "template": "{n} of your stories don't say who they are about. With consent, use a first name, a place and one specific detail.",
+      "quote_ids": ["givedirectly-3", "wikimedia-3"]
+    },
+    {
+      "id": "np.sentence_length", "title": "Keep sentences to about 15 to 20 words",
+      "shared": { "id": "sentence_length", "params": { "max": 25 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["charity-water", "msf", "wikimedia", "givedirectly", "wwf-uk"], "level": "pattern", "owner": "coach",
+      "target": "body_copy", "action": "change", "effort": "half-day",
+      "template": "Your average sentence is {n} words. Aim for about 15 to 20 words. Split long sentences, and keep each key claim to one short line.",
+      "quote_ids": ["charity-water-2"]
+    },
+    {
+      "id": "np.freshness", "title": "Show a recent story or news item",
+      "shared": { "id": "freshness", "params": { "days": 180, "copyright": true } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["msf", "wikimedia", "givedirectly"], "level": "differentiator", "owner": "coach",
+      "target": "freshness", "action": "add", "effort": "hours",
+      "template": "Your newest update is dated {date}. Add a recent story or news item. A homepage that looks current tells donors you are active.",
+      "quote_ids": []
+    },
+    {
+      "id": "np.font_families", "title": "Use one or two typefaces so the donate button stands out",
+      "shared": { "id": "font_families", "params": { "max": 3 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["charity-water", "msf", "wikimedia", "givedirectly", "wwf-uk"], "level": "pattern", "owner": "coach",
+      "target": "typeface", "action": "change", "effort": "half-day",
+      "template": "Your page uses {n} typefaces ({fonts}). Use one or two, plus one brand colour and one action colour, so your donate button stands out.",
+      "quote_ids": []
+    },
+    {
+      "id": "np.real_photos", "title": "Use real, described photos of your work",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["charity-water", "msf", "wikimedia", "givedirectly", "wwf-uk"], "level": "pattern", "owner": "design-slop",
+      "target": "placeholder_images", "action": "change", "effort": "half-day",
+      "template": "Use real photos of your work and describe them.",
+      "quote_ids": []
+    },
+    {
+      "id": "np.filler", "title": "Pair generic phrases with a number, place or name",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["charity-water", "msf", "wikimedia", "givedirectly"], "level": "pattern", "owner": "text-slop",
+      "target": "stock_phrases", "action": "change", "effort": "hours",
+      "template": "Pair each generic phrase with a fact, or cut it.",
+      "quote_ids": []
+    }
+  ],
+  "quotes": [
+    { "id": "charity-water-1", "exemplar": "charity-water", "url": "https://www.charitywater.org/", "text": "Bring clean and safe water to every person on the planet", "context": "homepage H1", "verified": "2026-11-16", "expires": null },
+    { "id": "charity-water-2", "exemplar": "charity-water", "url": "https://www.charitywater.org/", "text": "Give water. Get proof. Every single time.", "context": "short claim line", "verified": "2026-11-16", "expires": null },
+    { "id": "charity-water-3", "exemplar": "charity-water", "url": "https://www.charitywater.org/", "text": "A gift of just $20 a month is enough to bring six people — an entire family — clean water each year.", "context": "gift tied to an outcome", "verified": "2026-11-16", "expires": null },
+    { "id": "charity-water-4", "exemplar": "charity-water", "url": "https://www.charitywater.org/donate", "text": "you can trust 100% of your donation will go directly to water solutions, every cent, every time.", "context": "where the money goes", "verified": "2026-11-16", "expires": null },
+    { "id": "msf-1", "exemplar": "msf", "url": "https://www.doctorswithoutborders.org/", "text": "How MSF is bringing diabetes care to Rohingya refugees in Bangladesh", "context": "homepage H1, story of the week", "verified": "2026-11-16", "expires": "2026-12-16" },
+    { "id": "msf-2", "exemplar": "msf", "url": "https://www.doctorswithoutborders.org/", "text": "We provide independent, impartial medical humanitarian assistance to the people who need it most.", "context": "mission line", "verified": "2026-11-16", "expires": null },
+    { "id": "msf-3", "exemplar": "msf", "url": "https://www.doctorswithoutborders.org/", "text": "Bangladesh 2026 © Fatima Tuj Johora/MSF", "context": "photo credit", "verified": "2026-11-16", "expires": "2026-12-16" },
+    { "id": "msf-4", "exemplar": "msf", "url": "https://give.doctorswithoutborders.org/campaign/675296/donate", "text": "If you would like assistance with your donation, please contact Donor Services at (888) 392-0392", "context": "donor support", "verified": "2026-11-16", "expires": null },
+    { "id": "wikimedia-1", "exemplar": "wikimedia", "url": "https://wikimediafoundation.org/", "text": "We are the nonprofit that hosts Wikipedia. We support the people, technology, and policies that enable reliable information to be shared with the world.", "context": "who we are line", "verified": "2026-11-16", "expires": null },
+    { "id": "wikimedia-2", "exemplar": "wikimedia", "url": "https://wikimediafoundation.org/", "text": "Wikipedia is the only website among the top 10 most visited that is hosted by a nonprofit organization.", "context": "proof statement", "verified": "2026-11-16", "expires": null },
+    { "id": "wikimedia-3", "exemplar": "wikimedia", "url": "https://wikimediafoundation.org/", "text": "Siobhan expands English Wikipedia with knowledge about notable women in biodiversity and natural history.", "context": "named volunteer profile", "verified": "2026-11-16", "expires": null },
+    { "id": "wikimedia-4", "exemplar": "wikimedia", "url": "https://wikimediafoundation.org/about/", "text": "The majority of our funding comes from readers, with the average single donation being around $10 [USD].", "context": "average gift", "verified": "2026-11-16", "expires": null },
+    { "id": "givedirectly-1", "exemplar": "givedirectly", "url": "https://www.givedirectly.org/", "text": "Send money directly to people who need it most.", "context": "homepage H1", "verified": "2026-11-16", "expires": null },
+    { "id": "givedirectly-2", "exemplar": "givedirectly", "url": "https://www.givedirectly.org/", "text": "There's no middlemen. Your donation goes directly to someone in need, efficiently delivered via mobile money.", "context": "where the money goes", "verified": "2026-11-16", "expires": null },
+    { "id": "givedirectly-3", "exemplar": "givedirectly", "url": "https://www.givedirectly.org/", "text": "I got my first transfer of $120 in September 2022, I saved it and waited for the second transfer", "context": "story attributed to Denis in Uganda", "verified": "2026-11-16", "expires": null },
+    { "id": "givedirectly-4", "exemplar": "givedirectly", "url": "https://www.givedirectly.org/about/", "text": "And no, they don't just blow it on booze.", "context": "objection answered head on", "verified": "2026-11-16", "expires": null },
+    { "id": "wwf-uk-1", "exemplar": "wwf-uk", "url": "https://www.wwf.org.uk/", "text": "Adopt a penguin", "context": "homepage H1, seasonal product (contrast case)", "verified": "2026-11-16", "expires": "2026-12-31" },
+    { "id": "wwf-uk-2", "exemplar": "wwf-uk", "url": "https://www.wwf.org.uk/", "text": "Over 1.4 million UK supporters", "context": "about WWF facts", "verified": "2026-11-16", "expires": null },
+    { "id": "wwf-uk-3", "exemplar": "wwf-uk", "url": "https://www.wwf.org.uk/", "text": "Nature is in crisis. Wildlife is declining, habitats are disappearing, and climate change is reshaping the planet.", "context": "cause statement", "verified": "2026-11-16", "expires": null },
+    { "id": "wwf-uk-4", "exemplar": "wwf-uk", "url": "https://www.wwf.org.uk/about", "text": "And you have been with us every step of the way. Thank you.", "context": "about page", "verified": "2026-11-16", "expires": null }
+  ],
+  "excluded": ["WWF US (403) and Save the Children US (403): not used", "MSF /who-we-are and /what-we-do (403): not used"]
+}

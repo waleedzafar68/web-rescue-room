@@ -1,0 +1,172 @@
+{
+  "category": "saas-software",
+  "label": "software",
+  "version": "2026-11-16.1",
+  "fetched": "2026-11-16",
+  "verified": "2026-11-16",
+  "review_by": "2026-12-14",
+  "source": "docs/exemplars/saas-software.md",
+  "subtypes": [],
+  "exemplars": [
+    { "id": "stripe", "name": "Stripe", "urls": ["https://stripe.com/", "https://stripe.com/pricing"] },
+    { "id": "linear", "name": "Linear", "urls": ["https://linear.app/", "https://linear.app/pricing"] },
+    { "id": "notion", "name": "Notion", "urls": ["https://www.notion.com/", "https://www.notion.com/pricing"] },
+    { "id": "slack", "name": "Slack", "urls": ["https://slack.com/", "https://slack.com/pricing"] },
+    { "id": "calendly", "name": "Calendly", "urls": ["https://calendly.com/", "https://calendly.com/pricing"] }
+  ],
+  "checks": [
+    {
+      "id": "saas.h1_length", "title": "Say what the product does in a headline of 4 to 12 words",
+      "shared": { "id": "headline_words", "params": { "min": 4, "max": 12 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["stripe", "linear", "notion", "slack", "calendly"], "level": "pattern", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "hours",
+      "template": "Your main headline is {n} words. The best software sites say what they do in 6 to 8 words. Try: '[what your product does] for [who it's for]'.",
+      "quote_ids": ["stripe-1", "slack-1"]
+    },
+    {
+      "id": "saas.h1_not_brand_only", "title": "Use the headline for what the product does, not the brand name",
+      "shared": { "id": "headline_not_generic", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["stripe", "linear", "notion", "slack", "calendly"], "level": "pattern", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "hours",
+      "template": "Your headline says '{h1}'. Visitors already see your logo. Use the headline to say what the product does for them.",
+      "quote_ids": ["calendly-1", "linear-1"]
+    },
+    {
+      "id": "saas.primary_cta_verb", "title": "Start the main button with a verb that names the next step",
+      "shared": { "id": "cta_label", "params": { "max_words": 5, "verbs": "^(get|start|try|sign up|book|create|join|request|see)\\b" } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["stripe", "linear", "notion", "slack", "calendly"], "level": "pattern", "owner": "coach",
+      "target": "call_to_action", "action": "change", "effort": "hours",
+      "template": "Your main button says '{cta}'. Leading sites use a verb that names the next step, like 'Start free' or 'Get started'.",
+      "quote_ids": []
+    },
+    {
+      "id": "saas.sales_lane", "title": "Offer a second path for bigger buyers, such as 'Book a demo'",
+      "shared": null, "detect": { "kind": "regex", "scope": ["links"], "pattern": "contact sales|talk to (sales|us)|request a demo|book a demo|schedule a demo|find your plan" },
+      "applies_to": "all", "exemplar_pass": ["stripe", "linear", "notion", "slack", "calendly"], "level": "pattern", "owner": "coach",
+      "target": "call_to_action", "action": "add", "effort": "hours",
+      "template": "Offer a second path for bigger buyers next to your main button, such as 'Book a demo' or 'Talk to us'.",
+      "quote_ids": []
+    },
+    {
+      "id": "saas.risk_reducer", "title": "Remove the fear of signing up right beside the button",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "no credit card|free forever|free for everyone|\\$0\\b|cancel anytime|no setup fees|free trial|free plan" },
+      "applies_to": "all", "exemplar_pass": ["stripe", "linear", "notion", "slack", "calendly"], "level": "pattern", "owner": "coach",
+      "target": "call_to_action", "action": "add", "effort": "hours",
+      "template": "Remove the fear of signing up: put 'Free plan' or 'No credit card required' right next to your sign-up button, if it is true for you.",
+      "quote_ids": ["calendly-2", "stripe-3"]
+    },
+    {
+      "id": "saas.pricing_in_nav", "title": "Put 'Pricing' in the top menu",
+      "shared": null, "detect": { "kind": "regex", "scope": ["header"], "pattern": "(^|\\n)(pricing|plans)\\b|/(pricing|plans)\\b" },
+      "applies_to": "all", "exemplar_pass": ["stripe", "linear", "notion", "slack", "calendly"], "level": "pattern", "owner": "coach",
+      "target": "navigation", "action": "add", "effort": "hours",
+      "unknown_when": ["nav_empty"],
+      "template": "Put 'Pricing' in your top menu. Every leading software site does, and buyers look for it first.",
+      "quote_ids": []
+    },
+    {
+      "id": "saas.prices_shown", "title": "Show real prices with the unit, such as 'per user/month'",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "[$£€]\\s?\\d+[^.\\n]{0,20}(per|/)\\s?(user|seat|member|month|mo|transaction)" },
+      "applies_to": "all", "exemplar_pass": ["stripe", "linear", "notion", "slack", "calendly"], "level": "pattern", "owner": "coach",
+      "target": "pricing_info", "action": "add", "effort": "hours",
+      "unknown_when": [{ "present": { "scope": ["links"], "pattern": "/(pricing|plans)\\b" } }],
+      "template": "Show real prices with the unit (for example '[price] per user/month'). 'Contact us for pricing' alone makes small buyers leave.",
+      "quote_ids": ["stripe-4"]
+    },
+    {
+      "id": "saas.numeric_proof", "title": "Back the product with two or three real numbers",
+      "shared": { "id": "stat_count", "params": { "min": 3 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["stripe", "notion", "slack", "calendly"], "level": "pattern", "owner": "coach", "kind": "needs-input",
+      "target": "proof_numbers", "action": "add", "effort": "hours",
+      "template": "Add 2 or 3 numbers that prove it works, each with what it measures and when: customers served, hours saved, uptime. '[number] salons use us' beats 'trusted by many'.",
+      "quote_ids": ["stripe-2", "notion-3"]
+    },
+    {
+      "id": "saas.testimonial_named", "title": "Sign each testimonial with a full name, role and company",
+      "shared": { "id": "testimonials_named", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["linear", "notion", "calendly"], "level": "differentiator", "owner": "coach",
+      "target": "testimonials", "action": "change", "effort": "hours",
+      "template": "{n} of your testimonials have no full name or role. Add the person's name, job and company. Anonymous praise reads as made up.",
+      "quote_ids": ["linear-3"]
+    },
+    {
+      "id": "saas.you_over_we", "title": "Write to the customer: more 'you' than 'we'",
+      "shared": { "id": "you_over_we", "params": { "ratio": 1 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["stripe", "linear", "slack", "calendly"], "level": "pattern", "owner": "coach",
+      "target": "body_copy", "action": "change", "effort": "half-day",
+      "template": "Your page says 'we/our' {we} times and 'you/your' {you} times. Rewrite around the customer: 'You get paid faster', not 'We provide payment solutions'.",
+      "quote_ids": []
+    },
+    {
+      "id": "saas.nav_top_level", "title": "Keep the top menu to 4 to 7 plain items",
+      "shared": { "id": "nav", "params": { "max": 7, "max_words": 3 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["stripe", "linear", "notion", "slack", "calendly"], "level": "pattern", "owner": "coach",
+      "target": "navigation", "action": "change", "effort": "hours",
+      "template": "Your top menu has {n} items. Leading sites keep 4 to 7: Product, Solutions, Pricing, Customers, Resources.",
+      "quote_ids": []
+    },
+    {
+      "id": "saas.product_visual", "title": "Show the real product near the top",
+      "shared": { "id": "hero_media", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["stripe", "linear", "notion", "slack", "calendly"], "level": "pattern", "owner": "coach",
+      "target": "hero_media", "action": "add", "effort": "half-day",
+      "template": "Show your actual product near the top, as a screenshot or a short clip of a real screen. A poster image that starts the clip on click keeps the page light.",
+      "quote_ids": []
+    },
+    {
+      "id": "saas.font_families", "title": "Use one typeface family, two at most",
+      "shared": { "id": "font_families", "params": { "max": 2 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["stripe", "linear", "notion", "slack", "calendly"], "level": "pattern", "owner": "coach",
+      "target": "typeface", "action": "change", "effort": "half-day",
+      "template": "Your site loads {n} font families ({fonts}). Leading sites use one (two at most), which looks calmer and loads faster.",
+      "quote_ids": []
+    },
+    {
+      "id": "saas.alt_coverage", "title": "Give every image an alt attribute",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["stripe", "linear", "notion", "slack", "calendly"], "level": "pattern", "owner": "access",
+      "target": "image_alt", "action": "add", "effort": "hours",
+      "template": "Add a short description to each image, or leave it empty for decorative images.",
+      "quote_ids": []
+    },
+    {
+      "id": "saas.buzzword_density", "title": "Replace buzzwords with concrete facts",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["stripe", "linear", "notion", "slack", "calendly"], "level": "pattern", "owner": "text-slop",
+      "target": "stock_phrases", "action": "change", "effort": "hours",
+      "template": "Replace each buzzword with a concrete fact about what the product does.",
+      "quote_ids": []
+    },
+    {
+      "id": "saas.meta_description", "title": "Write a search snippet of about 150 characters",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["stripe", "notion", "calendly"], "level": "differentiator", "owner": "searchability",
+      "target": "meta_description", "action": "change", "effort": "hours",
+      "template": "Write about 150 characters saying what you do and for whom.",
+      "quote_ids": []
+    }
+  ],
+  "quotes": [
+    { "id": "stripe-1", "exemplar": "stripe", "url": "https://stripe.com/", "text": "Financial infrastructure to grow your revenue.", "context": "H1, 6 words", "verified": "2026-11-16", "expires": null },
+    { "id": "stripe-2", "exemplar": "stripe", "url": "https://stripe.com/", "text": "$1.9T in payments volume processed in 2025", "context": "stat with context and year", "verified": "2026-11-16", "expires": null },
+    { "id": "stripe-3", "exemplar": "stripe", "url": "https://stripe.com/pricing", "text": "No setup fees, monthly fees, or hidden fees.", "context": "risk reducer", "verified": "2026-11-16", "expires": null },
+    { "id": "stripe-4", "exemplar": "stripe", "url": "https://stripe.com/pricing", "text": "2.9% + 30¢ per successful transaction for domestic cards", "context": "exact price with unit", "verified": "2026-11-16", "expires": null },
+    { "id": "linear-1", "exemplar": "linear", "url": "https://linear.app/", "text": "The product development system for teams and agents", "context": "H1, 8 words", "verified": "2026-11-16", "expires": null },
+    { "id": "linear-2", "exemplar": "linear", "url": "https://linear.app/", "text": "Purpose-built for planning and building products. Designed for the AI era.", "context": "subhead", "verified": "2026-11-16", "expires": null },
+    { "id": "linear-3", "exemplar": "linear", "url": "https://linear.app/", "text": "Our speed is intense and Linear helps us be action biased.", "context": "testimonial attributed to Nik Koblov, Head of Engineering, Ramp", "verified": "2026-11-16", "expires": null },
+    { "id": "linear-4", "exemplar": "linear", "url": "https://linear.app/pricing", "text": "Trusted by more than 50,000 companies", "context": "proof on pricing page", "verified": "2026-11-16", "expires": null },
+    { "id": "notion-1", "exemplar": "notion", "url": "https://www.notion.com/", "text": "Where teams and agents Think together.", "context": "H1", "verified": "2026-11-16", "expires": null },
+    { "id": "notion-2", "exemplar": "notion", "url": "https://www.notion.com/", "text": "Capture context, find answers, and automate tasks with AI built for your team.", "context": "three-verb subhead", "verified": "2026-11-16", "expires": null },
+    { "id": "notion-3", "exemplar": "notion", "url": "https://www.notion.com/", "text": "100M users in over 50 countries", "context": "stat strip", "verified": "2026-11-16", "expires": null },
+    { "id": "notion-4", "exemplar": "notion", "url": "https://www.notion.com/pricing", "text": "For small teams and professionals to work together.", "context": "plan audience line", "verified": "2026-11-16", "expires": null },
+    { "id": "slack-1", "exemplar": "slack", "url": "https://slack.com/", "text": "All your people and AI agents working together", "context": "H1, 8 words", "verified": "2026-11-16", "expires": null },
+    { "id": "slack-2", "exemplar": "slack", "url": "https://slack.com/", "text": "Slack connects your team. Slackbot multiplies what they can do.", "context": "subhead", "verified": "2026-11-16", "expires": null },
+    { "id": "slack-3", "exemplar": "slack", "url": "https://slack.com/", "text": "Slack is a leader in over 290 G2 market reports.", "context": "third-party proof, footnoted", "verified": "2026-11-16", "expires": null },
+    { "id": "slack-4", "exemplar": "slack", "url": "https://slack.com/pricing", "text": "Or start with the basics for free, and upgrade at any time.", "context": "risk reducer", "verified": "2026-11-16", "expires": null },
+    { "id": "calendly-1", "exemplar": "calendly", "url": "https://calendly.com/", "text": "All the work around meetings, handled.", "context": "H1, 6 words", "verified": "2026-11-16", "expires": null },
+    { "id": "calendly-2", "exemplar": "calendly", "url": "https://calendly.com/", "text": "No credit card required", "context": "microcopy under the sign-up buttons", "verified": "2026-11-16", "expires": null },
+    { "id": "calendly-3", "exemplar": "calendly", "url": "https://calendly.com/", "text": "Adding a booking fee didn’t just reduce no-shows — it changed the tone of my consultations.", "context": "testimonial attributed to Elizabeth Saunders, Founder at Real Life E", "verified": "2026-11-16", "expires": null },
+    { "id": "calendly-4", "exemplar": "calendly", "url": "https://calendly.com/", "text": "Reduce no-shows with personalized email and text reminders, and let invitees reschedule when needed without the back-and-forth.", "context": "outcome-first feature line", "verified": "2026-11-16", "expires": null }
+  ],
+  "excluded": ["Figma, Vercel: fetched but swapped out (abstract H1, mostly navigation text)"]
+}

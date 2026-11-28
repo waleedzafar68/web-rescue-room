@@ -1,0 +1,644 @@
+{
+  "meta": {
+    "id": "placeholder",
+    "site": "bright-smile-dental.example",
+    "recordedAt": "2026-11-28",
+    "label": "Placeholder recording: made-up data for building the screen, not a real audit",
+    "placeholder": true,
+    "note": "Hand-written placeholder. Replace with a real recorded run (see docs/ARCHITECTURE.md, Recorded runs)."
+  },
+  "events": [
+    {
+      "type": "run",
+      "t": 0,
+      "runId": "placeholder-0001",
+      "url": "https://bright-smile-dental.example/",
+      "mode": "live",
+      "rooms": [
+        { "id": "scout", "title": "Scout" },
+        { "id": "searchability", "title": "Searchability" },
+        { "id": "speed", "title": "Speed" },
+        { "id": "shield", "title": "Shield" },
+        { "id": "access", "title": "Access" },
+        { "id": "relevance", "title": "Relevance" },
+        { "id": "content", "title": "Content" },
+        { "id": "text-slop", "title": "Text slop detector" },
+        { "id": "design-slop", "title": "Design slop detector" },
+        { "id": "coach", "title": "Benchmark coach" },
+        { "id": "critic", "title": "Critic" },
+        { "id": "chair", "title": "Chair" }
+      ],
+      "startedAt": "2026-11-28T12:00:00.000Z",
+      "recorded": null
+    },
+    { "type": "room_started", "t": 600, "room": "scout" },
+    { "type": "room_started", "t": 600, "room": "searchability" },
+    { "type": "room_started", "t": 600, "room": "speed" },
+    { "type": "room_started", "t": 600, "room": "shield" },
+    { "type": "room_started", "t": 600, "room": "access" },
+    { "type": "room_started", "t": 600, "room": "relevance" },
+    { "type": "room_started", "t": 600, "room": "content" },
+    { "type": "room_started", "t": 600, "room": "text-slop" },
+    { "type": "room_started", "t": 600, "room": "design-slop" },
+    { "type": "room_started", "t": 600, "room": "coach" },
+    {
+      "type": "facts",
+      "t": 900,
+      "room": "scout",
+      "facts": [
+        { "id": "scout.schema_types", "value": ["Dentist"], "source": "html", "label": "schema.org types" },
+        { "id": "scout.tel_link", "value": true, "source": "html", "label": "Phone link present", "evidence": "tel:+15550100" },
+        { "id": "scout.title", "value": "Bright Smile Dental | Family Dentist in Springfield", "source": "html", "label": "Page title" }
+      ]
+    },
+    {
+      "type": "facts",
+      "t": 1200,
+      "room": "shield",
+      "facts": [
+        { "id": "hdr.csp_missing", "value": true, "source": "headers", "label": "Content-Security-Policy header missing" },
+        { "id": "hdr.xfo_missing", "value": true, "source": "headers", "label": "X-Frame-Options header missing" },
+        { "id": "hdr.hsts", "value": "max-age=31536000", "source": "headers", "label": "Strict-Transport-Security", "evidence": "strict-transport-security: max-age=31536000" },
+        { "id": "tls.protocol", "value": "TLSv1.3", "source": "tls", "label": "TLS protocol" }
+      ]
+    },
+    {
+      "type": "facts",
+      "t": 1500,
+      "room": "searchability",
+      "facts": [
+        { "id": "seo.title_length", "value": 52, "source": "html", "label": "Title length (characters)" },
+        { "id": "seo.meta_description", "value": null, "source": "html", "label": "Meta description" },
+        { "id": "seo.h1_count", "value": 2, "source": "html", "label": "H1 headings" }
+      ]
+    },
+    {
+      "type": "facts",
+      "t": 1700,
+      "room": "text-slop",
+      "facts": [
+        { "id": "tslop.stock_phrases_per_1000", "value": 9.5, "source": "derived", "label": "Stock phrases per 1,000 words" },
+        { "id": "tslop.stock_phrase_hits", "value": ["look no further", "state-of-the-art", "your smile is our priority"], "source": "html", "label": "Stock phrases found" }
+      ]
+    },
+    {
+      "type": "facts",
+      "t": 1800,
+      "room": "design-slop",
+      "facts": [
+        { "id": "dslop.hero_image_src", "value": "https://bright-smile-dental.example/images/hero-image.jpg", "source": "html", "label": "Hero image" },
+        { "id": "dslop.generic_filename", "value": true, "source": "derived", "label": "Generic image filename" }
+      ]
+    },
+    {
+      "type": "facts",
+      "t": 1900,
+      "room": "relevance",
+      "facts": [{ "id": "rel.title_h1_overlap", "value": 0.6, "source": "derived", "label": "Title and H1 word overlap" }]
+    },
+    {
+      "type": "facts",
+      "t": 2000,
+      "room": "content",
+      "facts": [
+        { "id": "content.has_contact_link", "value": true, "source": "html", "label": "Contact page linked" },
+        { "id": "content.word_count", "value": 420, "source": "derived", "label": "Words of body text" }
+      ]
+    },
+    {
+      "type": "facts",
+      "t": 2100,
+      "room": "coach",
+      "facts": [
+        { "id": "coach.playbook", "value": "local-services", "source": "playbook", "label": "Playbook compared against" },
+        { "id": "coach.hours_as_text", "value": false, "source": "derived", "label": "Opening hours written as text" }
+      ]
+    },
+    {
+      "type": "room_finished",
+      "t": 6000,
+      "room": "scout",
+      "result": {
+        "room": "scout",
+        "score": null,
+        "outOf": 100,
+        "scoreLabel": "Site type",
+        "working": null,
+        "findings": [],
+        "notes": ["Classified from the page's own signals."],
+        "siteType": {
+          "type": "local-services",
+          "subtype": "clinic",
+          "confidence": "high",
+          "signals": ["Dentist schema.org type", "A tel: link", "'Family Dentist in Springfield' in the title"],
+          "runnerUp": "enterprise-corporate"
+        },
+        "usedLlm": true
+      }
+    },
+    {
+      "type": "room_finished",
+      "t": 8000,
+      "room": "shield",
+      "result": {
+        "room": "shield",
+        "score": 55,
+        "outOf": 100,
+        "grade": "C",
+        "scoreLabel": "Observatory-style security score",
+        "working": {
+          "method": "Starts at 100; each missing or weak header deducts the points shown (Mozilla Observatory method).",
+          "lines": [
+            { "check": "Content-Security-Policy", "result": "fail", "points": -25, "factIds": ["hdr.csp_missing"] },
+            { "check": "X-Frame-Options", "result": "fail", "points": -20, "factIds": ["hdr.xfo_missing"] },
+            { "check": "Strict-Transport-Security", "result": "pass", "points": 0, "factIds": ["hdr.hsts"] }
+          ]
+        },
+        "findings": [
+          {
+            "id": "shield.csp_missing",
+            "room": "shield",
+            "kind": "issue",
+            "title": "The site does not tell browsers which scripts are allowed to run",
+            "severity": "high",
+            "status": "measured",
+            "confidence": "confirmed",
+            "factIds": ["hdr.csp_missing"],
+            "target": "csp_header",
+            "action": "add",
+            "effort": "half-day",
+            "impact": "high",
+            "recommendation": "Add a Content-Security-Policy header that lists the script sources the site really uses.",
+            "learnMoreUrl": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP"
+          },
+          {
+            "id": "shield.hsts_ok",
+            "room": "shield",
+            "kind": "strength",
+            "title": "Browsers are told to always use the secure version of the site",
+            "severity": "info",
+            "status": "measured",
+            "confidence": "confirmed",
+            "factIds": ["hdr.hsts"],
+            "target": "hsts_header",
+            "action": "keep",
+            "effort": "hours",
+            "impact": "low",
+            "recommendation": "Keep the Strict-Transport-Security header as it is."
+          }
+        ],
+        "notes": ["Only bright-smile-dental.example was assessed; subdomains were not."],
+        "usedLlm": true
+      }
+    },
+    {
+      "type": "room_finished",
+      "t": 9000,
+      "room": "searchability",
+      "result": {
+        "room": "searchability",
+        "score": 70,
+        "outOf": 100,
+        "scoreLabel": "Searchability readiness checklist",
+        "working": {
+          "method": "Points earned for each check that passes; checks that could not run leave the total.",
+          "lines": [
+            { "check": "Title length", "result": "pass", "points": 20, "outOf": 20, "factIds": ["seo.title_length"] },
+            { "check": "Meta description", "result": "fail", "points": 0, "outOf": 20, "factIds": ["seo.meta_description"] },
+            { "check": "Exactly one H1", "result": "fail", "points": 0, "outOf": 10, "factIds": ["seo.h1_count"] }
+          ]
+        },
+        "findings": [
+          {
+            "id": "searchability.meta_description_missing",
+            "room": "searchability",
+            "kind": "issue",
+            "title": "Search results show no summary written by you",
+            "severity": "medium",
+            "status": "measured",
+            "confidence": "confirmed",
+            "factIds": ["seo.meta_description"],
+            "target": "meta_description",
+            "action": "add",
+            "effort": "hours",
+            "impact": "medium",
+            "recommendation": "Write a 120 to 160 character description of what you offer and where."
+          }
+        ],
+        "notes": ["Rankings are not measured: that needs Search Console access."],
+        "usedLlm": true
+      }
+    },
+    { "type": "heartbeat", "t": 10000 },
+    {
+      "type": "facts",
+      "t": 19000,
+      "room": "speed",
+      "facts": [
+        { "id": "psi.performance_score", "value": 48, "source": "psi", "label": "Lighthouse performance (lab)" },
+        { "id": "psi.lcp_ms", "value": 4200, "source": "psi", "label": "Largest Contentful Paint (lab)" },
+        { "id": "psi.hero_image_bytes", "value": 1450000, "source": "psi", "label": "Hero image size (bytes)" }
+      ]
+    },
+    {
+      "type": "facts",
+      "t": 19200,
+      "room": "access",
+      "facts": [
+        { "id": "a11y.lighthouse_score", "value": 82, "source": "psi", "label": "Lighthouse accessibility (lab)" },
+        { "id": "a11y.contrast_failures", "value": 3, "source": "psi", "label": "Text with low contrast" }
+      ]
+    },
+    { "type": "heartbeat", "t": 20000 },
+    {
+      "type": "room_finished",
+      "t": 21000,
+      "room": "speed",
+      "result": {
+        "room": "speed",
+        "score": 48,
+        "outOf": 100,
+        "scoreLabel": "Google Lighthouse performance score (lab data)",
+        "working": {
+          "method": "Google's own Lighthouse score from one lab run on a simulated phone, shown unmodified.",
+          "lines": [{ "check": "Largest Contentful Paint", "result": "fail", "points": 0, "factIds": ["psi.lcp_ms"] }]
+        },
+        "findings": [
+          {
+            "id": "speed.hero_image_heavy",
+            "room": "speed",
+            "kind": "issue",
+            "title": "The big photo at the top takes over four seconds to appear on a phone",
+            "severity": "high",
+            "status": "measured",
+            "confidence": "confirmed",
+            "factIds": ["psi.lcp_ms", "psi.hero_image_bytes"],
+            "target": "hero_image",
+            "action": "change",
+            "effort": "hours",
+            "impact": "high",
+            "recommendation": "Serve a smaller hero image, about 200 KB, in a modern format."
+          }
+        ],
+        "notes": ["Lab data from Google's test machine, a single run; real visitors may differ."],
+        "usedLlm": true
+      }
+    },
+    {
+      "type": "room_finished",
+      "t": 22000,
+      "room": "access",
+      "result": {
+        "room": "access",
+        "score": 82,
+        "outOf": 100,
+        "scoreLabel": "Google Lighthouse accessibility score",
+        "working": {
+          "method": "Google's own Lighthouse accessibility score, shown unmodified.",
+          "lines": [{ "check": "Colour contrast", "result": "fail", "points": 0, "factIds": ["a11y.contrast_failures"] }]
+        },
+        "findings": [
+          {
+            "id": "access.contrast",
+            "room": "access",
+            "kind": "issue",
+            "title": "Some text is too faint to read for people with low vision",
+            "severity": "high",
+            "status": "measured",
+            "confidence": "confirmed",
+            "factIds": ["a11y.contrast_failures"],
+            "target": "colour_contrast",
+            "action": "change",
+            "effort": "hours",
+            "impact": "medium",
+            "recommendation": "Darken the light grey text in the footer and under the headline."
+          }
+        ],
+        "notes": ["Automated checks catch the most common machine-detectable failures, not all of them."],
+        "usedLlm": true
+      }
+    },
+    {
+      "type": "room_finished",
+      "t": 23000,
+      "room": "relevance",
+      "result": {
+        "room": "relevance",
+        "score": 2,
+        "outOf": 3,
+        "scoreLabel": "Relevance verdict (0 to 3)",
+        "working": {
+          "method": "Code measured how far the title, H1 and description agree; the 0 to 3 verdict is the lower of code and AI grades.",
+          "lines": [{ "check": "Title and H1 agree", "result": "partial", "points": 0, "factIds": ["rel.title_h1_overlap"] }]
+        },
+        "findings": [],
+        "notes": [],
+        "usedLlm": true
+      }
+    },
+    {
+      "type": "room_finished",
+      "t": 24000,
+      "room": "content",
+      "result": {
+        "room": "content",
+        "score": 64,
+        "outOf": 100,
+        "scoreLabel": "Helpful-content checklist score",
+        "working": {
+          "method": "Each of Google's helpful-content questions answered yes, partly or no with a quote; code adds the weights.",
+          "lines": [{ "check": "Contact details easy to find", "result": "pass", "points": 15, "outOf": 15, "factIds": ["content.has_contact_link"] }]
+        },
+        "findings": [
+          {
+            "id": "content.thin_home",
+            "room": "content",
+            "kind": "advisory",
+            "title": "The home page says little about the treatments you offer",
+            "severity": "low",
+            "status": "measured",
+            "confidence": "likely",
+            "factIds": ["content.word_count"],
+            "target": "body_copy",
+            "action": "add",
+            "effort": "half-day",
+            "impact": "medium",
+            "recommendation": "Add one short paragraph per treatment, with prices or how pricing works."
+          }
+        ],
+        "notes": ["Word counts are a guide, not a target."],
+        "usedLlm": true
+      }
+    },
+    {
+      "type": "room_finished",
+      "t": 25000,
+      "room": "text-slop",
+      "result": {
+        "room": "text-slop",
+        "score": 72,
+        "outOf": 100,
+        "scoreLabel": "Reads as generic or template",
+        "working": {
+          "method": "Starts at 100; generic and template signals deduct points. Style signals are shown but never scored.",
+          "lines": [{ "check": "Stock phrases", "result": "fail", "points": -10, "factIds": ["tslop.stock_phrases_per_1000"] }]
+        },
+        "findings": [
+          {
+            "id": "text-slop.stock_phrases",
+            "room": "text-slop",
+            "kind": "issue",
+            "title": "Your home page uses phrases visitors have seen on many other sites",
+            "severity": "low",
+            "status": "measured",
+            "confidence": "confirmed",
+            "factIds": ["tslop.stock_phrase_hits"],
+            "target": "stock_phrases",
+            "action": "change",
+            "effort": "hours",
+            "impact": "low",
+            "recommendation": "Replace 'Look no further' with what makes your practice different, such as evening hours.",
+            "evidence": ["Look no further for state-of-the-art family dentistry"]
+          }
+        ],
+        "notes": ["This reports what the text reads like, never who or what wrote it."],
+        "usedLlm": true
+      }
+    },
+    {
+      "type": "room_finished",
+      "t": 26000,
+      "room": "design-slop",
+      "result": {
+        "room": "design-slop",
+        "score": 80,
+        "outOf": 100,
+        "scoreLabel": "Looks like an unedited default",
+        "working": {
+          "method": "Starts at 100; builder defaults, placeholder images and the default-kit cluster deduct points.",
+          "lines": [{ "check": "Placeholder or generic images", "result": "fail", "points": -20, "factIds": ["dslop.generic_filename"] }]
+        },
+        "findings": [
+          {
+            "id": "design-slop.stock_hero",
+            "room": "design-slop",
+            "kind": "issue",
+            "title": "The photo at the top looks like a stock image, not your practice",
+            "severity": "medium",
+            "status": "measured",
+            "confidence": "likely",
+            "factIds": ["dslop.hero_image_src", "dslop.generic_filename"],
+            "target": "hero_image",
+            "action": "change",
+            "effort": "half-day",
+            "impact": "medium",
+            "recommendation": "Replace the hero with a real photo of your team or treatment room."
+          }
+        ],
+        "notes": [],
+        "usedLlm": true
+      }
+    },
+    {
+      "type": "room_finished",
+      "t": 28000,
+      "room": "coach",
+      "result": {
+        "room": "coach",
+        "score": 5,
+        "outOf": 9,
+        "scoreLabel": "Patterns matched",
+        "working": {
+          "method": "Counts how many of the patterns the five leading local-services sites share are also on this page.",
+          "lines": [{ "check": "Opening hours as text", "result": "fail", "points": 0, "factIds": ["coach.hours_as_text"] }]
+        },
+        "findings": [
+          {
+            "id": "coach.hours_as_text",
+            "room": "coach",
+            "kind": "issue",
+            "title": "Visitors cannot see your opening hours without opening a map",
+            "severity": "medium",
+            "status": "measured",
+            "confidence": "confirmed",
+            "factIds": ["coach.hours_as_text", "coach.playbook"],
+            "target": "contact_details",
+            "action": "add",
+            "effort": "hours",
+            "impact": "medium",
+            "recommendation": "Write your opening hours as text on the home page, day by day."
+          }
+        ],
+        "notes": ["Examples are quoted from public pages on the stated date; the companies are not affiliated with this app."],
+        "usedLlm": true
+      }
+    },
+    {
+      "type": "prepass",
+      "t": 28500,
+      "counts": { "raised": 9, "merged": 0, "dropped": 0, "verified": 9, "conflicts": 1 },
+      "dropped": []
+    },
+    {
+      "type": "conflict",
+      "t": 28600,
+      "conflict": {
+        "id": "conflict.1",
+        "a": {
+          "room": "design-slop",
+          "findingId": "design-slop.stock_hero",
+          "target": "hero_image",
+          "action": "change",
+          "severity": "medium",
+          "title": "The photo at the top looks like a stock image, not your practice",
+          "recommendation": "Replace the hero with a real photo of your team or treatment room.",
+          "factIds": ["dslop.hero_image_src", "dslop.generic_filename"]
+        },
+        "b": {
+          "room": "speed",
+          "findingId": "speed.hero_image_heavy",
+          "target": "hero_image",
+          "action": "change",
+          "severity": "high",
+          "title": "The big photo at the top takes over four seconds to appear on a phone",
+          "recommendation": "Serve a smaller hero image, about 200 KB, in a modern format.",
+          "factIds": ["psi.lcp_ms", "psi.hero_image_bytes"]
+        },
+        "tradeoff": "Real photography against a lighter hero",
+        "rule": "A real photo, sized with srcset, in a modern format.",
+        "source": "table"
+      }
+    },
+    {
+      "type": "rebuttal",
+      "t": 31000,
+      "rebuttal": {
+        "conflictId": "conflict.1",
+        "room": "design-slop",
+        "findingId": "design-slop.stock_hero",
+        "text": "A lighter stock photo still tells visitors nothing about this practice. The fix must be a real photo.",
+        "concedes": false
+      }
+    },
+    {
+      "type": "rebuttal",
+      "t": 31200,
+      "rebuttal": {
+        "conflictId": "conflict.1",
+        "room": "speed",
+        "findingId": "speed.hero_image_heavy",
+        "text": "Agreed on a real photo, as long as it ships at about 200 KB and in a modern format.",
+        "concedes": true
+      }
+    },
+    { "type": "room_started", "t": 31300, "room": "critic" },
+    {
+      "type": "ruling",
+      "t": 36000,
+      "ruling": {
+        "conflictId": "conflict.1",
+        "positions": [
+          { "side": "a", "findingId": "design-slop.stock_hero", "verdict": "partial", "evidence": "The hero file is named hero-image.jpg.", "factIds": ["dslop.generic_filename"] },
+          { "side": "b", "findingId": "speed.hero_image_heavy", "verdict": "confirmed", "evidence": "The largest paint took 4.2 seconds in Google's lab run.", "factIds": ["psi.lcp_ms"] }
+        ],
+        "outcome": "compromise",
+        "ruling": "Replace the hero with a real photo of the practice, exported at about 200 KB in a modern format.",
+        "reason": "Both points stand: the photo is slow and generic, and one change fixes both.",
+        "tradeoff": "Real photography against a lighter hero",
+        "severity": "high",
+        "fixAssessment": "Complete if the new photo is sized for phones with srcset.",
+        "by": "critic"
+      }
+    },
+    { "type": "room_started", "t": 36100, "room": "chair" },
+    {
+      "type": "plan",
+      "t": 42000,
+      "plan": {
+        "now": [
+          {
+            "findingId": "speed.hero_image_heavy",
+            "room": "speed",
+            "target": "hero_image",
+            "title": "Swap the top photo for a real, lighter photo of your practice",
+            "why": "Affects every phone visitor and delays the first thing they see by four seconds.",
+            "checkIt": "Re-run the audit: Largest Contentful Paint should fall under 2.5 seconds.",
+            "severity": "high",
+            "effort": "hours",
+            "impact": "high",
+            "dependsOn": []
+          },
+          {
+            "findingId": "access.contrast",
+            "room": "access",
+            "target": "colour_contrast",
+            "title": "Darken the faint grey text",
+            "why": "Affects visitors with low vision and blocks them from reading your opening times.",
+            "checkIt": "Re-run the audit: the contrast check should pass.",
+            "severity": "high",
+            "effort": "hours",
+            "impact": "medium",
+            "dependsOn": []
+          },
+          {
+            "findingId": "shield.csp_missing",
+            "room": "shield",
+            "target": "csp_header",
+            "title": "Add a Content-Security-Policy header",
+            "why": "Improves protection against injected scripts for every visitor.",
+            "checkIt": "Re-run the audit: the security grade should rise and no page feature should break.",
+            "severity": "high",
+            "effort": "half-day",
+            "impact": "high",
+            "dependsOn": []
+          }
+        ],
+        "next": [
+          {
+            "findingId": "searchability.meta_description_missing",
+            "room": "searchability",
+            "target": "meta_description",
+            "title": "Write a search-result summary",
+            "why": "Improves how your listing reads in Google for people searching for a dentist.",
+            "checkIt": "Search for your practice: the summary under the link should be yours.",
+            "severity": "medium",
+            "effort": "hours",
+            "impact": "medium",
+            "dependsOn": []
+          },
+          {
+            "findingId": "coach.hours_as_text",
+            "room": "coach",
+            "target": "contact_details",
+            "title": "Write your opening hours as text",
+            "why": "Improves booking for visitors who decide by when you are open.",
+            "checkIt": "Re-run the audit: the coach should list this under 'you already do this'.",
+            "severity": "medium",
+            "effort": "hours",
+            "impact": "medium",
+            "dependsOn": []
+          }
+        ],
+        "later": [
+          {
+            "findingId": "text-slop.stock_phrases",
+            "room": "text-slop",
+            "target": "stock_phrases",
+            "title": "Replace stock phrases with specifics",
+            "why": "Improves trust for visitors comparing practices.",
+            "checkIt": "Re-run the audit: the stock-phrase count should fall.",
+            "severity": "low",
+            "effort": "hours",
+            "impact": "low",
+            "dependsOn": []
+          }
+        ],
+        "summary": "The site is secure in transit and easy to contact. Its top photo is slow and generic, some text is too faint, and browsers get no script policy. Fix those three this week.",
+        "verdict": "needs-work",
+        "working": ["Browsers are told to always use the secure version of the site", "Contact details are easy to find"],
+        "by": "chair"
+      }
+    },
+    { "type": "done", "t": 42100, "llmCalls": 13 }
+  ]
+}

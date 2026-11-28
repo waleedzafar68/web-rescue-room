@@ -1,0 +1,146 @@
+{
+  "category": "portfolio-agency",
+  "label": "portfolio and agency",
+  "version": "2026-11-16.1",
+  "fetched": "2026-11-16",
+  "verified": "2026-11-16",
+  "review_by": "2026-12-14",
+  "source": "docs/exemplars/portfolio-agency.md",
+  "subtypes": [],
+  "exemplars": [
+    { "id": "pentagram", "name": "Pentagram", "urls": ["https://www.pentagram.com/", "https://www.pentagram.com/about"] },
+    { "id": "ideo", "name": "IDEO", "urls": ["https://www.ideo.com/"] },
+    { "id": "metalab", "name": "Metalab", "urls": ["https://metalab.com/", "https://metalab.com/work", "https://metalab.com/what-we-do"] },
+    { "id": "instrument", "name": "Instrument", "urls": ["https://www.instrument.com/", "https://www.instrument.com/about"] },
+    { "id": "brittany-chiang", "name": "Brittany Chiang", "urls": ["https://brittanychiang.com/"] }
+  ],
+  "checks": [
+    {
+      "id": "pf.offer_line", "title": "Say what you do in one short line that names the discipline",
+      "shared": null, "detect": { "kind": "regex", "scope": ["hero"], "pattern": "\\b(design(er|ers|s)?|brand(ing)?|identity|websites?|products?|apps?|engineer(ing)?|studio|agency|photograph(y|er)|interiors?|interfaces?|develop(er|ment)|architect(ure|s)?|illustrat(ion|or)|marketing|film|animation)\\b" },
+      "applies_to": "all", "exemplar_pass": ["pentagram", "ideo", "metalab", "instrument", "brittany-chiang"], "level": "pattern", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "hours",
+      "template": "Your opening line doesn't say what you do. The studios that win clients say it in under 12 words. Try: 'We design [service] for [who] in [place].'",
+      "quote_ids": ["metalab-1", "brittany-chiang-1"]
+    },
+    {
+      "id": "pf.outcome_language", "title": "Add one result per project, not just what you made",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "\\b(cut|grew|grow|increased|launched|reduced|boost(ed)?|saved|improved|doubled|tripled)\\b|\\d+\\s?%" },
+      "applies_to": "all", "exemplar_pass": ["ideo", "metalab", "instrument"], "level": "differentiator", "owner": "coach",
+      "target": "proof_numbers", "action": "add", "effort": "half-day",
+      "template": "Your projects describe what you made but not what changed. Add one result per project, such as 'cut inventory waste' or 'launched in [weeks] weeks'.",
+      "quote_ids": ["ideo-2"]
+    },
+    {
+      "id": "pf.named_clients", "title": "List five or more client names in text",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "clients include|select(ed)? clients|worked with|partners like|for clients including|trusted by|clients:|our clients" },
+      "applies_to": "all", "exemplar_pass": ["pentagram", "ideo", "metalab", "instrument", "brittany-chiang"], "level": "pattern", "owner": "coach",
+      "target": "proof_numbers", "action": "add", "effort": "hours",
+      "template": "Visitors can't see who you've worked for. List 5 or more client names in text, not only as logos, so search engines and screen readers can read them too.",
+      "quote_ids": ["instrument-2", "brittany-chiang-4"]
+    },
+    {
+      "id": "pf.attributed_testimonial", "title": "Sign every testimonial with a name and title",
+      "shared": { "id": "testimonials_named", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["ideo"], "level": "differentiator", "owner": "coach",
+      "target": "testimonials", "action": "change", "effort": "hours",
+      "template": "{n} of your testimonials have no name. A quote signed with a name, title and company persuades; 'Happy client' does not. Ask the client to approve their name and title.",
+      "quote_ids": ["ideo-3"]
+    },
+    {
+      "id": "pf.hard_numbers", "title": "Add two or three facts with numbers near the top",
+      "shared": { "id": "stat_count", "params": { "min": 3, "bare": true } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["pentagram", "ideo", "metalab", "instrument", "brittany-chiang"], "level": "pattern", "owner": "coach", "kind": "needs-input",
+      "target": "proof_numbers", "action": "add", "effort": "hours",
+      "template": "Add 2 or 3 facts with numbers, like 'Since [year]', '[team size] people' or '[count] homes designed', near the top of the page. Only you know the figures.",
+      "quote_ids": ["metalab-2", "instrument-3"]
+    },
+    {
+      "id": "pf.contact_path", "title": "Add a 'Start a project' or email link to the header and footer",
+      "shared": null, "detect": { "kind": "regex", "scope": ["links"], "pattern": "mailto:|tel:|/contact|start a project|enquire|inquire|say hello|book a call|get in touch|work with (us|me)" },
+      "applies_to": "all", "exemplar_pass": ["pentagram", "ideo", "metalab", "instrument"], "level": "pattern", "owner": "coach",
+      "target": "contact_details", "action": "add", "effort": "hours",
+      "template": "There's no direct way to contact you from your homepage. Add a 'Start a project' or email link in the header and footer.",
+      "quote_ids": []
+    },
+    {
+      "id": "pf.specific_cta", "title": "Name the next step on your contact button",
+      "shared": { "id": "cta_label", "params": { "max_words": 5 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["pentagram", "ideo", "metalab", "instrument"], "level": "pattern", "owner": "coach",
+      "target": "call_to_action", "action": "change", "effort": "hours",
+      "template": "Your main button says '{cta}'. Name the next step instead: 'Start a project', 'Book a call' or 'Ask for references'.",
+      "quote_ids": []
+    },
+    {
+      "id": "pf.plain_nav", "title": "Use plain one-word menu labels: Work, About, Contact",
+      "shared": { "id": "nav", "params": { "max": 7, "max_words": 2, "vague": "universe|magic|playground|lab|stuff" } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["pentagram", "ideo", "instrument", "brittany-chiang"], "level": "pattern", "owner": "coach",
+      "target": "navigation", "action": "change", "effort": "hours",
+      "template": "Visitors look for 'Work' and 'Contact'. Rename '{label}' to a plain word and keep the menu to 7 items or fewer.",
+      "quote_ids": []
+    },
+    {
+      "id": "pf.freshness", "title": "Show a recent project or a current footer year",
+      "shared": { "id": "freshness", "params": { "days": 365, "copyright": true } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["pentagram", "ideo", "metalab", "instrument", "brittany-chiang"], "level": "pattern", "owner": "coach",
+      "target": "freshness", "action": "add", "effort": "hours",
+      "template": "Your site's newest date is {date}. Add a recent project or update the footer year so visitors know you're active.",
+      "quote_ids": []
+    },
+    {
+      "id": "pf.type_restraint", "title": "Use one or two typefaces",
+      "shared": { "id": "font_families", "params": { "max": 3 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["pentagram", "metalab", "instrument", "brittany-chiang"], "level": "pattern", "owner": "coach",
+      "target": "typeface", "action": "change", "effort": "half-day",
+      "template": "Your site loads {n} typefaces ({fonts}). The best studios use 1 or 2, like Inter or Helvetica, which looks calmer and loads faster.",
+      "quote_ids": []
+    },
+    {
+      "id": "pf.alt_coverage", "title": "Describe each project image in alt text",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["brittany-chiang"], "level": "differentiator", "owner": "access",
+      "target": "image_alt", "action": "add", "effort": "hours",
+      "template": "Add short alt text naming the project.",
+      "quote_ids": []
+    },
+    {
+      "id": "pf.no_stock_imagery", "title": "Show your own work, not stock photos",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["pentagram", "ideo", "metalab", "instrument", "brittany-chiang"], "level": "pattern", "owner": "design-slop",
+      "target": "placeholder_images", "action": "change", "effort": "half-day",
+      "template": "Replace stock photos with real project photos.",
+      "quote_ids": []
+    },
+    {
+      "id": "pf.offer_in_title_meta", "title": "Put what you do in the page title and snippet",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["pentagram", "ideo", "metalab", "instrument", "brittany-chiang"], "level": "pattern", "owner": "searchability",
+      "target": "title_tag", "action": "change", "effort": "hours",
+      "template": "Add what you do to the page title.",
+      "quote_ids": []
+    }
+  ],
+  "quotes": [
+    { "id": "pentagram-1", "exemplar": "pentagram", "url": "https://www.pentagram.com/", "text": "Pentagram is the world’s largest independent design consultancy.", "context": "meta description", "verified": "2026-11-16", "expires": null },
+    { "id": "pentagram-2", "exemplar": "pentagram", "url": "https://www.pentagram.com/", "text": "Visual identity and art direction for a company making beautifully crafted premium denim from its family-run factory in Aberteifi, Wales.", "context": "one-line case description", "verified": "2026-11-16", "expires": null },
+    { "id": "pentagram-3", "exemplar": "pentagram", "url": "https://www.pentagram.com/about", "text": "the owners of the business are the creators of the work and serve as the primary contact for every client.", "context": "about page", "verified": "2026-11-16", "expires": null },
+    { "id": "pentagram-4", "exemplar": "pentagram", "url": "https://www.pentagram.com/about", "text": "Our 23 partners are all practicing designers", "context": "about page body (the meta description says 24)", "verified": "2026-11-16", "expires": null },
+    { "id": "ideo-1", "exemplar": "ideo", "url": "https://www.ideo.com/", "text": "We envision new businesses and brands, and we design the experiences and capabilities that bring them to life.", "context": "offer sentence", "verified": "2026-11-16", "expires": null },
+    { "id": "ideo-2", "exemplar": "ideo", "url": "https://www.ideo.com/", "text": "Better sales, less waste", "context": "outcome-titled case heading, client tag H&M", "verified": "2026-11-16", "expires": null },
+    { "id": "ideo-3", "exemplar": "ideo", "url": "https://www.ideo.com/", "text": "Changing how people think is hard. Changing how an organization fundamentally operates is almost unimaginable. IDEO helped us do both.", "context": "testimonial attributed to Jim Hackett, Former CEO, Ford Motor Company", "verified": "2026-11-16", "expires": null },
+    { "id": "ideo-4", "exemplar": "ideo", "url": "https://www.ideo.com/", "text": "For the 2026 IDEO IQ, we surveyed leaders from 100 of the world's largest companies about five core behaviors", "context": "research size", "verified": "2026-11-16", "expires": null },
+    { "id": "metalab-1", "exemplar": "metalab", "url": "https://metalab.com/", "text": "We make interfaces", "context": "H1", "verified": "2026-11-16", "expires": null },
+    { "id": "metalab-2", "exemplar": "metalab", "url": "https://metalab.com/", "text": "Since 2006, we’ve helped the most innovative startups and reputable brands design, build, and ship products worth talking about.", "context": "tenure number", "verified": "2026-11-16", "expires": null },
+    { "id": "metalab-3", "exemplar": "metalab", "url": "https://metalab.com/what-we-do", "text": "Odds are you’ve used a product we’ve built", "context": "H1 of what-we-do", "verified": "2026-11-16", "expires": null },
+    { "id": "metalab-4", "exemplar": "metalab", "url": "https://metalab.com/work", "text": "Slack came to us in their very early days with a working prototype and a vision to become the new standard for corporate communication.", "context": "named client case", "verified": "2026-11-16", "expires": null },
+    { "id": "instrument-1", "exemplar": "instrument", "url": "https://www.instrument.com/", "text": "We’re a digital-first design agency where creativity meets technology.", "context": "lead line", "verified": "2026-11-16", "expires": null },
+    { "id": "instrument-2", "exemplar": "instrument", "url": "https://www.instrument.com/", "text": "Select clients include: Nike, Google, Oura , ServiceNow, EA, Netflix, Spotify, Pinterest, Microsoft, Patagonia", "context": "client list in text", "verified": "2026-11-16", "expires": null },
+    { "id": "instrument-3", "exemplar": "instrument", "url": "https://www.instrument.com/about", "text": "We've been doing it for more than 20 years with partners like Google, Spotify, Electronic Arts, ServiceNow, Uber, and ŌURA.", "context": "tenure and named partners", "verified": "2026-11-16", "expires": null },
+    { "id": "instrument-4", "exemplar": "instrument", "url": "https://www.instrument.com/about", "text": "Designers who code. Developers who design. Strategy and craft in the same room.", "context": "about page", "verified": "2026-11-16", "expires": null },
+    { "id": "brittany-chiang-1", "exemplar": "brittany-chiang", "url": "https://brittanychiang.com/", "text": "I build accessible, pixel-perfect experiences for the web.", "context": "tagline", "verified": "2026-11-16", "expires": null },
+    { "id": "brittany-chiang-2", "exemplar": "brittany-chiang", "url": "https://brittanychiang.com/", "text": "Currently, I'm a Senior Frontend Engineer at Klaviyo, where I work on our design system and help build new products, like Composer.", "context": "role line", "verified": "2026-11-16", "expires": null },
+    { "id": "brittany-chiang-3", "exemplar": "brittany-chiang", "url": "https://brittanychiang.com/", "text": "An old portfolio site built with Gatsby with 6k+ stars and 3k+ forks", "context": "adoption number", "verified": "2026-11-16", "expires": null },
+    { "id": "brittany-chiang-4", "exemplar": "brittany-chiang", "url": "https://brittanychiang.com/", "text": "for clients including Harvard Business School, Everytown for Gun Safety, Pratt Institute, Koala Health, Vanderbilt University, The 19th News, and more.", "context": "named clients", "verified": "2026-11-16", "expires": null }
+  ],
+  "excluded": ["workco.com: a coworking space, not the agency Work & Co", "Instrument's 'where creativity meets technology': template phrasing, never quoted as a model"]
+}

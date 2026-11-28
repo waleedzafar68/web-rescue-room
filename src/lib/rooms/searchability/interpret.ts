@@ -1,0 +1,675 @@
+// Searchability interpret step: a weighted checklist computed in code ("score only what was
+// measured": a check that could not run leaves the denominator), code findings that stand alone
+// without an LLM, and one optional LLM call that only ranks the top three and drafts a title and
+// description inside the plan's length gates.
+
+import { z } from "zod";
+import type {
+  Fact,
+  FactValue,
+  Finding,
+  InterpretInput,
+  LlmClient,
+  Rebuttal,
+  RebuttalInput,
+  RoomResult,
+  ScoreLine,
+  SiteTypeGuess,
+} from "@/lib/contracts";
+import { isVerbatim } from "@/lib/llm";
+import { finalScore, severityRank } from "@/lib/score";
+
+const GOOGLE = "https://developers.google.com/search/docs";
+const LEARN = {
+  title: `${GOOGLE}/appearance/title-link`,
+  snippet: `${GOOGLE}/appearance/snippet`,
+  canonical: `${GOOGLE}/crawling-indexing/consolidate-duplicate-urls`,
+  noindex: `${GOOGLE}/crawling-indexing/block-indexing`,
+  robots: `${GOOGLE}/crawling-indexing/robots/intro`,
+  sitemap: `${GOOGLE}/crawling-indexing/sitemaps/overview`,
+  structured: `${GOOGLE}/appearance/structured-data/intro-structured-data`,
+  hreflang: `${GOOGLE}/specialty/international/localized-versions`,
+  js: `${GOOGLE}/crawling-indexing/javascript/javascript-seo-basics`,
+  images: `${GOOGLE}/appearance/google-images`,
+  links: `${GOOGLE}/crawling-indexing/links-crawlable`,
+  og: "https://ogp.me/",
+};
+
+// Schema.org type a site of this kind most benefits from (app's own mapping).
+const SUGGESTED_SCHEMA: Partial<Record<SiteTypeGuess["type"], string>> = {
+  "local-services": "LocalBusiness",
+  "ecommerce-retail": "Product and Organization",
+  "publisher-media-blog": "Article and Organization",
+  "saas-software": "SoftwareApplication and Organization",
+  "education-edtech": "EducationalOrganization",
+  "nonprofit-charity": "NGO",
+  "government-public-sector": "GovernmentOrganization",
+};
+
+const THIN_WORDS = 200; // app's own floor for server-rendered text on a page
+
+type Draft = Omit<Finding, "id" | "room" | "kind" | "status" | "confidence" | "effort" | "impact" | "action"> &
+  Partial<Pick<Finding, "kind" | "status" | "confidence" | "effort" | "impact" | "action">> & { slug: string };
+
+function finding(d: Draft): Finding {
+  const { slug, ...rest } = d;
+  return {
+    kind: "issue",
+    status: "measured",
+    confidence: "confirmed",
+    effort: "hours",
+    impact: "medium",
+    action: "change",
+    ...rest,
+    id: `searchability.${slug}`,
+    room: "searchability",
+    evidence: rest.evidence?.filter(Boolean).map((e) => e.slice(0, 200)).slice(0, 3),
+  };
+}
+
+interface Check {
+  line: ScoreLine;
+  weight: number;
+}
+
+export function interpretSearchability(input: InterpretInput): RoomResult {
+  const byId = new Map(input.facts.map((f) => [f.id, f]));
+  const has = (id: string) => byId.has(id);
+  const v = (id: string): FactValue | undefined => byId.get(id)?.value;
+  const num = (id: string) => (typeof v(id) === "number" ? (v(id) as number) : 0);
+  const str = (id: string) => (typeof v(id) === "string" ? (v(id) as string) : "");
+  const list = (id: string) => (Array.isArray(v(id)) ? (v(id) as string[]) : []);
+  const ev = (id: string) => byId.get(id)?.evidence;
+  const ids = (...xs: string[]) => xs.filter(has);
+
+  const findings: Finding[] = [];
+  const checks: Check[] = [];
+  const notes: string[] = ["Rankings, traffic and backlinks are not measured: they need the owner's Search Console access."];
+
+  // A line earns weight * fraction; not-measured and advisory lines leave the denominator.
+  const line = (check: string, weight: number, fraction: number | null, factIds: string[], advisory = false) => {
+    const measured = fraction !== null && !advisory;
+    const points = measured ? Math.round(weight * fraction * 10) / 10 : 0;
+    const result: ScoreLine["result"] = advisory ? "advisory" : !measured ? "not-measured" : fraction >= 1 ? "pass" : fraction <= 0 ? "fail" : "partial";
+    checks.push({ line: { check, result, points, outOf: measured ? weight : undefined, factIds }, weight: measured ? weight : 0 });
+  };
+
+  // 1. Indexing: noindex, robots.txt blocking, robots.txt server errors.
+  {
+    const robotsStatus = v("robots.status");
+    const robots5xx = typeof robotsStatus === "number" && (robotsStatus >= 500 || robotsStatus === 429);
+    if (v("seo.noindex") === true) {
+      findings.push(finding({
+        slug: "noindex", severity: "critical", target: "robots_meta", action: "remove", impact: "high",
+        title: "The page tells search engines not to list it",
+        recommendation: "Remove 'noindex' from the robots meta tag or X-Robots-Tag header, unless this page is meant to stay out of search.",
+        factIds: ids("seo.noindex", "seo.robots_meta", "seo.x_robots_tag"), evidence: [ev("seo.robots_meta") ?? "", ev("seo.x_robots_tag") ?? ""], learnMoreUrl: LEARN.noindex,
+      }));
+    }
+    if (v("robots.page_blocked") === true) {
+      findings.push(finding({
+        slug: "robots_blocks_page", severity: "critical", target: "robots_txt", impact: "high",
+        title: "robots.txt stops Google from reading this page",
+        recommendation: "Change the Disallow rule in robots.txt that matches this page so Googlebot may crawl it.",
+        factIds: ids("robots.page_blocked", "robots.status"), evidence: [ev("robots.page_blocked") ?? ""], learnMoreUrl: LEARN.robots,
+      }));
+    }
+    if (robots5xx) {
+      findings.push(finding({
+        slug: "robots_server_error", severity: "high", target: "robots_txt", impact: "high",
+        title: `robots.txt answers with an error (HTTP ${robotsStatus}), so Google may pause crawling`,
+        recommendation: "Make /robots.txt answer 200 with your rules, or 404 if you have none; server errors there make Google treat the whole site as blocked.",
+        factIds: ids("robots.status"), learnMoreUrl: LEARN.robots,
+      }));
+    }
+    const blocked = v("seo.noindex") === true || v("robots.page_blocked") === true || robots5xx;
+    line("Search engines may list this page (no noindex, not blocked by robots.txt)", 20, blocked ? 0 : 1, ids("seo.noindex", "robots.page_blocked", "robots.status"));
+    if (!blocked) {
+      findings.push(finding({
+        slug: "indexable", kind: "strength", severity: "info", target: "robots_meta", action: "keep", impact: "high",
+        title: "Search engines are allowed to list this page",
+        recommendation: "Keep the page free of noindex rules and robots.txt blocks.",
+        factIds: ids("seo.noindex", "robots.page_blocked"),
+      }));
+    }
+  }
+
+  // 2. Server HTML carries the SEO tags (Lighthouse renders; cheerio does not).
+  {
+    const clientOnly = list("seo.client_rendered_tags");
+    const shell = v("seo.app_shell") === true;
+    const zeros = num("seo.zero_counters");
+    if (clientOnly.length || shell) {
+      findings.push(finding({
+        slug: "client_rendered", severity: "high", target: "client_rendering", impact: "high", effort: "multi-day",
+        confidence: clientOnly.length ? "confirmed" : "likely",
+        title: clientOnly.length
+          ? `The ${clientOnly.join(" and ")} appear only after JavaScript runs`
+          : "The page is an empty shell until JavaScript runs, so crawlers may see no content",
+        recommendation: "Render the title, description, headings and main text on the server (server-side rendering or prerendering) so every crawler receives them.",
+        factIds: ids("seo.client_rendered_tags", "seo.app_shell", "seo.word_count"), learnMoreUrl: LEARN.js,
+      }));
+    }
+    if (zeros) {
+      findings.push(finding({
+        slug: "zero_counters", severity: "low", target: "client_rendering", impact: "low",
+        title: `${zeros} counter${zeros > 1 ? "s" : ""} read "0" until JavaScript animates them`,
+        recommendation: "Put the real numbers in the HTML and animate from them, so crawlers and link previews do not show 0.",
+        factIds: ids("seo.zero_counters"), evidence: [ev("seo.zero_counters") ?? ""],
+      }));
+    }
+    line("Key tags and text are in the server HTML", 5, clientOnly.length || shell ? 0 : zeros ? 0.6 : 1, ids("seo.client_rendered_tags", "seo.app_shell", "seo.zero_counters"));
+  }
+
+  // 3. Title: present, 30-60 characters, one tag (claude-seo quality gates).
+  {
+    const title = str("seo.title");
+    const len = num("seo.title_length");
+    const clientTitle = list("seo.client_rendered_tags").includes("title");
+    if (!title && !clientTitle) {
+      findings.push(finding({
+        slug: "title_missing", severity: "high", target: "title_tag", action: "add", impact: "high",
+        title: "The page has no title for search results",
+        recommendation: "Add a <title> of 30 to 60 characters that names what the page offers and the business.",
+        factIds: ids("seo.title", "seo.title_count"), learnMoreUrl: LEARN.title,
+      }));
+    } else if (title && (len < 30 || len > 60)) {
+      findings.push(finding({
+        slug: "title_length", severity: "low", target: "title_tag", impact: "medium",
+        title: `The page title is ${len} characters; 30 to 60 reads best in search results`,
+        recommendation: len < 30 ? "Lengthen the title to 30-60 characters: say what the page offers and who it is for." : "Shorten the title to 60 characters or fewer so search results do not cut it off.",
+        factIds: ids("seo.title", "seo.title_length"), evidence: [title], learnMoreUrl: LEARN.title,
+      }));
+    }
+    if (num("seo.title_count") > 1) {
+      findings.push(finding({
+        slug: "title_multiple", severity: "low", target: "title_tag", action: "remove", impact: "low",
+        title: `The page has ${num("seo.title_count")} <title> tags`,
+        recommendation: "Keep one <title> in the head and remove the others.",
+        factIds: ids("seo.title_count"),
+      }));
+    }
+    const ok = title && len >= 30 && len <= 60;
+    line("Title present, 30 to 60 characters", 10, clientTitle ? null : !title ? 0 : ok && num("seo.title_count") <= 1 ? 1 : 0.5, ids("seo.title", "seo.title_length", "seo.title_count"));
+  }
+
+  // 4. Meta description: present, 120-160 characters, not opening with the title.
+  {
+    const desc = str("seo.meta_description");
+    const len = num("seo.meta_description_length");
+    const clientDesc = list("seo.client_rendered_tags").includes("meta description");
+    const repeats = v("seo.description_repeats_title") === true;
+    if (!desc && !clientDesc) {
+      findings.push(finding({
+        slug: "description_missing", severity: "medium", target: "meta_description", action: "add", impact: "medium",
+        title: "No meta description, so search engines pick their own snippet",
+        recommendation: "Add a meta description of 120 to 160 characters that says what a visitor gets and why to click.",
+        factIds: ids("seo.meta_description"), learnMoreUrl: LEARN.snippet,
+      }));
+    } else if (desc && (len < 120 || len > 160 || repeats)) {
+      findings.push(finding({
+        slug: "description_quality", severity: "low", target: "meta_description", impact: "low",
+        title: repeats ? "The meta description opens by repeating the title" : `The meta description is ${len} characters; 120 to 160 fits search results`,
+        recommendation: repeats
+          ? "Rewrite the description so it adds something the title does not: the offer, the place or the proof."
+          : len < 120 ? "Expand the description to 120-160 characters with what the visitor gets." : "Trim the description to 160 characters or fewer.",
+        factIds: ids("seo.meta_description", "seo.meta_description_length", "seo.description_repeats_title"), evidence: [desc], learnMoreUrl: LEARN.snippet,
+      }));
+    }
+    line("Meta description present, 120 to 160 characters, adds to the title", 8, clientDesc ? null : !desc ? 0 : len >= 120 && len <= 160 && !repeats ? 1 : 0.5, ids("seo.meta_description", "seo.meta_description_length"));
+  }
+
+  // 5. Canonical, from this page's own HTML only.
+  {
+    const status = str("seo.canonical_status");
+    const canon = str("seo.canonical");
+    const fIds = ids("seo.canonical_status", "seo.canonical", "seo.canonical_count");
+    const evid = [ev("seo.canonical") ?? ""];
+    if (status === "missing") {
+      findings.push(finding({ slug: "canonical_missing", severity: "low", target: "canonical", action: "add", impact: "low",
+        title: "No canonical tag to say which address is the main one",
+        recommendation: "Add <link rel=\"canonical\"> pointing to this page's own preferred address.", factIds: fIds, learnMoreUrl: LEARN.canonical }));
+    } else if (status === "multiple" || status === "invalid") {
+      findings.push(finding({ slug: "canonical_conflict", severity: "medium", target: "canonical", impact: "medium",
+        title: status === "multiple" ? "The page has several canonical tags that disagree" : "The canonical tag does not hold a valid web address",
+        recommendation: "Keep exactly one canonical tag with the page's full preferred address.", factIds: fIds, evidence: evid, learnMoreUrl: LEARN.canonical }));
+    } else if (status === "other_page" || status === "other_site") {
+      findings.push(finding({ slug: "canonical_elsewhere", severity: status === "other_site" ? "high" : "medium", target: "canonical", impact: "high", confidence: "likely",
+        title: status === "other_site" ? "The canonical tag hands this page's credit to another site" : "The canonical tag says this page is a copy of a different page",
+        recommendation: `Point the canonical tag at this page's own address instead of ${canon}, unless this page really is a duplicate.`, factIds: fIds, evidence: evid, learnMoreUrl: LEARN.canonical }));
+    } else if (status === "variant") {
+      findings.push(finding({ slug: "canonical_variant", severity: "low", target: "canonical", impact: "low",
+        title: "The canonical points to another form of this address (www, http or a slash)",
+        recommendation: `Make the canonical match the address visitors land on, or redirect that address to ${canon}.`, factIds: fIds, evidence: evid, learnMoreUrl: LEARN.canonical }));
+    }
+    line("Canonical tag points to this page", 8, !status ? null : status === "self" ? 1 : status === "missing" || status === "variant" ? 0.5 : 0, fIds);
+  }
+
+  // 6. Headings: exactly one non-empty H1, no skipped levels (seo-audit; empty H1 trap).
+  {
+    const count = num("seo.h1_count");
+    const empty = num("seo.h1_empty_count");
+    const fIds = ids("seo.h1_count", "seo.h1_empty_count", "seo.h1_texts");
+    if (count === 0) {
+      findings.push(finding({ slug: "h1_missing", severity: "medium", target: "headings", action: "add",
+        title: "No main heading (H1) on the page",
+        recommendation: "Add one H1 that states what the page is about in plain words.", factIds: fIds }));
+    } else if (empty) {
+      findings.push(finding({ slug: "h1_empty", severity: "medium", target: "headings",
+        title: "The main heading (H1) is empty in the HTML crawlers receive",
+        recommendation: "Put the heading text in the H1 itself, not in an image or a script that fills it later.", factIds: fIds }));
+    } else if (count > 1) {
+      findings.push(finding({ slug: "h1_multiple", severity: "low", target: "headings", impact: "low",
+        title: `The page has ${count} main headings (H1); one is clearer`,
+        recommendation: "Keep one H1 for the page's main topic and turn the others into H2s.", factIds: fIds, evidence: list("seo.h1_texts").slice(0, 2) }));
+    }
+    line("Exactly one main heading (H1) with text", 8, count === 1 && !empty ? 1 : count > 1 && !empty ? 0.5 : 0, fIds);
+    const skips = list("seo.heading_skips");
+    if (skips.length) {
+      findings.push(finding({ slug: "heading_skips", severity: "low", target: "headings", impact: "low",
+        title: `Heading levels are skipped (${skips.slice(0, 2).join(", ")})`,
+        recommendation: "Use heading levels in order (H1, then H2, then H3) so the outline makes sense.", factIds: ids("seo.heading_skips") }));
+    }
+    line("Heading levels in order", 4, num("seo.heading_count") === 0 ? null : skips.length ? 0.5 : 1, ids("seo.heading_skips", "seo.heading_count"));
+  }
+
+  // 7. Language: html lang and hreflang.
+  {
+    const lang = str("seo.html_lang");
+    const valid = v("seo.html_lang_valid") === true;
+    if (!lang || !valid) {
+      findings.push(finding({ slug: lang ? "lang_invalid" : "lang_missing", severity: "low", target: "html_lang", action: lang ? "change" : "add", impact: "low",
+        title: lang ? `The page language code "${lang.slice(0, 20)}" is not valid` : "The page does not declare its language",
+        recommendation: "Set the language on the html tag, for example <html lang=\"en\">.", factIds: ids("seo.html_lang", "seo.html_lang_valid") }));
+    }
+    line("Page language declared", 5, valid ? 1 : 0, ids("seo.html_lang", "seo.html_lang_valid"));
+    const alts = list("seo.hreflang");
+    const bad = list("seo.hreflang_invalid");
+    if (bad.length) {
+      findings.push(finding({ slug: "hreflang_invalid", severity: "low", target: "html_lang", impact: "low",
+        title: `${bad.length} language alternate tag${bad.length > 1 ? "s have" : " has"} an invalid code or address`,
+        recommendation: "Use codes like en, en-GB or x-default, each with a full address.", factIds: ids("seo.hreflang_invalid", "seo.hreflang"), evidence: bad.slice(0, 3), learnMoreUrl: LEARN.hreflang }));
+    }
+    if (alts.length) line("Language alternates (hreflang) valid", 3, bad.length ? 0 : 1, ids("seo.hreflang", "seo.hreflang_invalid"));
+    else line("Language alternates (hreflang): none declared, needed only for multi-language sites", 0, null, ids("seo.hreflang"), true);
+  }
+
+  // 8. Image alt text (claude-seo gate: not a filename, at most 125 characters).
+  {
+    const total = num("seo.image_count");
+    const missing = num("seo.images_missing_alt");
+    const poor = num("seo.images_poor_alt");
+    const fIds = ids("seo.image_count", "seo.images_missing_alt", "seo.images_poor_alt");
+    if (missing) {
+      findings.push(finding({ slug: "image_alt_missing", severity: missing / total >= 0.25 ? "medium" : "low", target: "image_alt", action: "add",
+        title: `${missing} of ${total} image${total === 1 ? "" : "s"} ${missing === 1 ? "has" : "have"} no alt text`,
+        recommendation: "Add short alt text that describes each meaningful image; use alt=\"\" only for decoration.", factIds: fIds, evidence: [ev("seo.images_missing_alt") ?? ""], learnMoreUrl: LEARN.images }));
+    }
+    if (poor) {
+      findings.push(finding({ slug: "image_alt_poor", severity: "low", target: "image_alt", impact: "low",
+        title: `${poor} image${poor > 1 ? "s have" : " has"} alt text that is a filename, too short or too long`,
+        recommendation: "Describe what each image shows in 10 to 125 characters, not a filename.", factIds: fIds, evidence: [ev("seo.images_poor_alt") ?? ""], learnMoreUrl: LEARN.images }));
+    }
+    line("Images have useful alt text", 8, total ? Math.max(0, 1 - (missing + poor) / total) : null, fIds);
+  }
+
+  // 9. Structured data: JSON-LD that parses and carries a schema.org @type.
+  {
+    const invalid = num("seo.jsonld_invalid");
+    const untyped = num("seo.jsonld_untyped");
+    const types = [...list("seo.jsonld_types"), ...list("seo.microdata_types")];
+    const fIds = ids("seo.jsonld_blocks", "seo.jsonld_invalid", "seo.jsonld_untyped", "seo.jsonld_types", "seo.microdata_types");
+    const suggested = (input.siteType && SUGGESTED_SCHEMA[input.siteType.type]) ?? "Organization and WebSite";
+    // Empty {} blocks are skipped in collect, so a page holding only those has no structured data.
+    const none = !types.length && !invalid && !untyped;
+    if (none) {
+      findings.push(finding({ slug: "structured_data_missing", severity: "low", target: "structured_data", action: "add", effort: "half-day",
+        title: "No structured data to tell search engines what this site is",
+        recommendation: `Add JSON-LD structured data, starting with ${suggested}.`, factIds: fIds, learnMoreUrl: LEARN.structured }));
+    } else if (invalid || untyped) {
+      findings.push(finding({ slug: "structured_data_invalid", severity: invalid ? "medium" : "low", target: "structured_data",
+        title: invalid ? `${invalid} structured data block${invalid > 1 ? "s do" : " does"} not parse, so search engines ignore it` : `${untyped} structured data block${untyped > 1 ? "s have" : " has"} no @type`,
+        recommendation: "Fix the JSON-LD so it parses and names a schema.org @type; test it with Google's Rich Results Test.", factIds: fIds, evidence: [ev("seo.jsonld_invalid") ?? ""], learnMoreUrl: LEARN.structured }));
+    } else {
+      findings.push(finding({ slug: "structured_data_present", kind: "strength", severity: "info", target: "structured_data", action: "keep", impact: "medium",
+        title: `Structured data found: ${types.slice(0, 4).join(", ")}`,
+        recommendation: "Keep the structured data and update it when the business details change.", factIds: fIds }));
+    }
+    line("Structured data parses and names a type", 8, none ? 0 : invalid || untyped ? 0.5 : 1, fIds);
+  }
+
+  // 10. Social preview: og:title, og:description, og:image, twitter:card; share image not blocked.
+  {
+    const og = (v("seo.open_graph") ?? {}) as Record<string, string | null>;
+    const present = [og.title, og.description, og.image, v("seo.twitter_card")].filter(Boolean).length;
+    const fIds = ids("seo.open_graph", "seo.og_image", "seo.twitter_card");
+    if (present < 4) {
+      const lacking = [!og.title && "og:title", !og.description && "og:description", !og.image && "og:image", !v("seo.twitter_card") && "twitter:card"].filter(Boolean);
+      findings.push(finding({ slug: "social_preview", severity: present === 0 || !og.image ? "medium" : "low", target: "social_preview", action: "add", impact: present === 0 ? "medium" : "low",
+        title: present === 0 ? "No share preview tags, so links shared on social media look bare" : `Share preview is missing ${lacking.join(", ")}`,
+        recommendation: "Add Open Graph tags (og:title, og:description, og:image at 1200x630) and twitter:card.", factIds: fIds, learnMoreUrl: LEARN.og }));
+    }
+    line("Share preview tags (Open Graph and Twitter)", 6, present / 4, fIds);
+    if (v("robots.og_image_blocked") === true) {
+      findings.push(finding({ slug: "og_image_blocked", severity: "medium", target: "social_preview", impact: "medium",
+        title: "robots.txt blocks the share image, so previews show no picture",
+        recommendation: "Allow the share image's folder in robots.txt, or move the image to a folder crawlers may read.", factIds: ids("robots.og_image_blocked", "seo.og_image"), evidence: [ev("robots.og_image_blocked") ?? ""] }));
+    }
+    if (v("robots.og_image_blocked") !== undefined && v("robots.og_image_blocked") !== null) line("Share image readable by crawlers", 2, v("robots.og_image_blocked") ? 0 : 1, ids("robots.og_image_blocked"));
+  }
+
+  // 11. Viewport (seo-audit on-page list).
+  {
+    if (!str("seo.viewport")) {
+      findings.push(finding({ slug: "viewport_missing", severity: "medium", target: "viewport", action: "add", impact: "medium",
+        title: "No mobile viewport tag, so phones show a shrunken desktop page",
+        recommendation: "Add <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">.", factIds: ids("seo.viewport") }));
+    }
+    line("Mobile viewport tag", 2, str("seo.viewport") ? 1 : 0, ids("seo.viewport"));
+  }
+
+  // 12. Body text crawlers can read (Searchability's side of the body_copy conflict).
+  {
+    const words = num("seo.word_count");
+    const shell = v("seo.app_shell") === true;
+    if (!shell && words < THIN_WORDS) {
+      findings.push(finding({ slug: "thin_text", severity: "low", target: "body_copy", action: "add", effort: "half-day",
+        title: `Only ${words} words of text for search engines to read`,
+        recommendation: "Add a few short paragraphs in plain words about what you offer, where and for whom.", factIds: ids("seo.word_count") }));
+    }
+    line(`At least ${THIN_WORDS} words of readable text`, 4, shell ? null : Math.min(1, words / THIN_WORDS), ids("seo.word_count"));
+  }
+
+  // 13. robots.txt and AI crawlers (claude-seo seo-geo: training and search reported separately).
+  {
+    const status = v("robots.status");
+    const found = v("robots.found") === true;
+    const measured = typeof status === "number";
+    if (measured && !found && !(status >= 500 || status === 429)) {
+      findings.push(finding({ slug: "robots_missing", severity: "low", target: "robots_txt", action: "add", impact: "low",
+        title: "No robots.txt file",
+        recommendation: "Add /robots.txt that allows crawling and lists your sitemap with a Sitemap: line.", factIds: ids("robots.status", "robots.found"), learnMoreUrl: LEARN.robots }));
+    }
+    line("robots.txt present", 5, measured ? (found ? 1 : 0.5) : null, ids("robots.status", "robots.found", "robots.fetch_error"));
+    const search = list("robots.ai_search_blocked");
+    if (search.length) {
+      findings.push(finding({ slug: "ai_search_blocked", severity: "medium", target: "robots_txt", impact: "medium",
+        title: `robots.txt blocks AI search assistants (${search.join(", ")})`,
+        recommendation: "Allow AI search crawlers such as OAI-SearchBot and Claude-SearchBot so assistants can cite the site; training crawlers can stay blocked separately.",
+        factIds: ids("robots.ai_search_blocked"), evidence: [ev("robots.ai_search_blocked") ?? ""] }));
+    }
+    line("AI search assistants may read the site", 4, measured ? (search.length ? 0 : 1) : null, ids("robots.ai_search_blocked", "robots.status"));
+    if (found) {
+      const training = list("robots.ai_training_blocked");
+      findings.push(finding({ slug: "ai_training", kind: "advisory", severity: "info", target: "robots_txt", action: "keep", impact: "low",
+        title: training.length ? `AI training crawlers are blocked (${training.join(", ")})` : "AI training crawlers may read the site",
+        recommendation: "Whether AI companies may train on your pages is a business choice; it does not affect search.",
+        factIds: ids("robots.ai_training_blocked") }));
+    }
+  }
+
+  // 14. Sitemap: found, valid, lists the page.
+  {
+    const format = str("sitemap.format");
+    const count = num("sitemap.url_count");
+    const fIds = ids("sitemap.format", "sitemap.status", "sitemap.url_count", "sitemap.url", "sitemap.includes_page", "sitemap.child_error");
+    if (format === "not_found") {
+      findings.push(finding({ slug: "sitemap_missing", severity: "low", target: "sitemap", action: "add",
+        title: "No XML sitemap found",
+        recommendation: "Publish /sitemap.xml listing every page you want found, and name it in robots.txt.", factIds: fIds, learnMoreUrl: LEARN.sitemap }));
+    } else if (format === "invalid" || (has("sitemap.url_count") && count === 0)) {
+      findings.push(finding({ slug: "sitemap_invalid", severity: "medium", target: "sitemap",
+        title: format === "invalid" ? "The sitemap is not a valid XML sitemap" : "The sitemap lists no pages",
+        recommendation: "Regenerate the sitemap as XML with one <loc> per page.", factIds: fIds, evidence: [str("sitemap.url")], learnMoreUrl: LEARN.sitemap }));
+    } else if (v("sitemap.includes_page") === false) {
+      findings.push(finding({ slug: "sitemap_omits_page", severity: "low", target: "sitemap", impact: "low",
+        title: "The sitemap does not list this page",
+        recommendation: "Add this page's address to the sitemap.", factIds: fIds, learnMoreUrl: LEARN.sitemap }));
+    }
+    const fraction = !format || (format === "index" && !has("sitemap.url_count")) ? null
+      : format === "not_found" || format === "invalid" || count === 0 ? 0
+      : v("sitemap.includes_page") === false ? 0.6 : 1;
+    line("XML sitemap found and lists pages", 6, fraction, fIds);
+    if (fraction === 1) {
+      findings.push(finding({ slug: "sitemap_present", kind: "strength", severity: "info", target: "sitemap", action: "keep", impact: "medium",
+        title: `XML sitemap lists ${count}${v("sitemap.truncated") ? "+" : ""} page${count === 1 ? "" : "s"}`,
+        recommendation: "Keep the sitemap updated automatically when pages change.", factIds: fIds }));
+    }
+  }
+
+  // 15. Internal links: bounded HEAD sample; only 404/410 count as broken.
+  {
+    const sampled = num("seo.links_sampled");
+    const broken = list("seo.links_broken");
+    const unverified = num("seo.links_unverified");
+    const checked = sampled - unverified;
+    const fIds = ids("seo.links_sampled", "seo.links_broken", "seo.links_unverified");
+    if (broken.length) {
+      findings.push(finding({ slug: "broken_links", severity: broken.length >= 3 ? "medium" : "low", target: "internal_links",
+        title: `${broken.length} of ${checked} sampled internal links lead to a missing page`,
+        recommendation: "Fix or remove the links that answer 404, or redirect the old addresses to the right pages.", factIds: fIds, evidence: broken.slice(0, 3), learnMoreUrl: LEARN.links }));
+    }
+    line(`Sampled internal links work (${checked} checked)`, 6, checked > 0 ? 1 - broken.length / checked : null, fIds);
+    if (v("seo.links_cap_reached") === true || (sampled && unverified > sampled / 2)) notes.push("Some sampled links could not be verified, so the broken-link check is incomplete.");
+    const vague = num("seo.vague_link_count");
+    if (vague) {
+      findings.push(finding({ slug: "vague_link_text", severity: "low", target: "link_text", impact: "low",
+        title: `${vague} link${vague > 1 ? "s say" : " says"} only "${list("seo.vague_link_texts")[0]}"`,
+        recommendation: "Make link text say where it goes, for example \"See our prices\" instead of \"Read more\".", factIds: ids("seo.vague_link_count", "seo.vague_link_texts"), evidence: list("seo.vague_link_texts").slice(0, 3), learnMoreUrl: LEARN.links }));
+    }
+    line("Link text says where links go", 2, vague ? (vague > 3 ? 0 : 0.5) : 1, ids("seo.vague_link_count"));
+  }
+
+  // 16. Redirects: one host (apex or www) and a short chain.
+  {
+    const hv = (v("seo.host_variant") ?? null) as { url?: string; outcome?: string } | null;
+    const chain = list("seo.redirect_chain");
+    if (hv?.outcome === "duplicate") {
+      findings.push(finding({ slug: "host_duplicate", severity: "medium", target: "redirects",
+        title: `${new URL(hv.url!).hostname} shows the site without redirecting to the main address`,
+        recommendation: "Redirect the other www/non-www address permanently (301) to the main one, so search engines see one site.", factIds: ids("seo.host_variant"), evidence: [ev("seo.host_variant") ?? ""], learnMoreUrl: LEARN.canonical }));
+    }
+    if (chain.length > 2) {
+      findings.push(finding({ slug: "redirect_chain", severity: "low", target: "redirects", impact: "low",
+        title: `The address redirects ${chain.length - 1} times before the page loads`,
+        recommendation: "Redirect straight to the final address in one hop.", factIds: ids("seo.redirect_chain"), evidence: chain.slice(0, 3) }));
+    }
+    const fraction = hv?.outcome === "duplicate" ? 0 : hv?.outcome === "redirects" || hv?.outcome === "no_answer" ? (chain.length > 2 ? 0.5 : 1) : chain.length > 2 ? 0.5 : null;
+    line("One main address (www or not) and a short redirect chain", 4, fraction, ids("seo.host_variant", "seo.redirect_chain"));
+  }
+
+  // 17. One inner page: its own title and canonical (competitive-website-audit).
+  {
+    const child = (v("seo.child_page") ?? null) as { url: string; title: string | null; canonical: string | null; canonical_status: string } | null;
+    if (child) {
+      const sameTitle = !!child.title && child.title === str("seo.title");
+      const toHome = child.canonical_status === "other_page" && !!child.canonical && new URL(child.canonical).pathname === "/" && new URL(child.url).pathname !== "/";
+      if (sameTitle) {
+        findings.push(finding({ slug: "duplicate_titles", severity: "low", target: "title_tag", impact: "medium",
+          title: "Inner pages reuse the home page's title",
+          recommendation: "Give every page its own title that names its topic.", factIds: ids("seo.child_page", "seo.title"), evidence: [child.title!] }));
+      }
+      if (toHome) {
+        findings.push(finding({ slug: "child_canonical_home", severity: "high", target: "canonical", impact: "high",
+          title: "An inner page tells search engines it is a copy of the home page",
+          recommendation: "Make each page's canonical tag point to its own address; a site-wide canonical to the home page hides the inner pages.", factIds: ids("seo.child_page"), evidence: [ev("seo.child_page") ?? ""], learnMoreUrl: LEARN.canonical }));
+      }
+      line("An inner page has its own title and canonical", 3, sameTitle && toHome ? 0 : sameTitle || toHome ? 0.5 : 1, ids("seo.child_page"));
+    }
+  }
+
+  // Unscored: analytics (Searchability's "keep" side of the Speed and Shield conflicts).
+  {
+    const tags = list("seo.analytics_tags");
+    if (tags.length) {
+      findings.push(finding({ slug: "analytics_tag", kind: "strength", severity: "info", target: "analytics_tag", action: "keep", impact: "medium",
+        title: `Analytics in place (${tags.slice(0, 2).join(", ")}): keep it to measure search visits`,
+        recommendation: "Keep one analytics tag so you can see which searches bring visitors; load it after the page is usable.", factIds: ids("seo.analytics_tags") }));
+    } else {
+      // Advisory: many sites load analytics after consent from their own bundles, which raw HTML cannot show.
+      findings.push(finding({ slug: "analytics_missing", kind: "advisory", severity: "info", target: "analytics_tag", action: "add", impact: "medium", confidence: "hypothesis",
+        title: "No analytics tag found in the page's HTML (it may load later by script)",
+        recommendation: "Check that one analytics tool and Google Search Console are set up, so you can see which searches bring visitors.", factIds: ids("seo.analytics_tags") }));
+    }
+  }
+
+  // Unscored: location pages (Searchability's side of the text-slop location_pages conflict).
+  {
+    // Only for local services: on other sites "/location" paths are usually docs or store pages (MDN's Window/location).
+    const locs = num("sitemap.location_urls");
+    const local = input.siteType?.type === "local-services";
+    if (local && locs >= 2) {
+      findings.push(finding({ slug: "location_pages", kind: "strength", severity: "info", target: "location_pages", action: "keep", impact: "medium",
+        title: `The sitemap lists ${locs} location or service-area pages`,
+        recommendation: "Keep location pages that say something true and specific about each place.", factIds: ids("sitemap.location_urls"), evidence: [ev("sitemap.location_urls") ?? ""] }));
+    } else if (local && has("sitemap.location_urls")) {
+      findings.push(finding({ slug: "location_pages_missing", severity: "low", target: "location_pages", action: "add", effort: "half-day", confidence: "likely",
+        title: "No location or service-area pages found in the sitemap",
+        recommendation: "Add a page for each main area you serve, with real details about the work there.", factIds: ids("sitemap.location_urls") }));
+    }
+  }
+
+  // Coverage: what could not run is an audit limit, never a pass.
+  {
+    const gaps = [
+      has("robots.fetch_error") && `robots.txt (${str("robots.fetch_error")})`,
+      has("sitemap.fetch_error") && `the sitemap (${str("sitemap.fetch_error")})`,
+      v("seo.links_cap_reached") === true && "part of the link sample (fetch limit reached)",
+      v("seo.html_truncated") === true && "the end of the page (cut at 3 MB)",
+    ].filter((x): x is string => !!x);
+    if (gaps.length) {
+      findings.push(finding({ slug: "coverage", kind: "advisory", severity: "info", status: "not-measured", target: "audit_coverage", action: "keep", impact: "low",
+        title: `Could not check ${gaps.join(", ")}`,
+        recommendation: "Re-run the audit later; these checks were left out of the score rather than counted as passes.",
+        factIds: ids("robots.fetch_error", "sitemap.fetch_error", "seo.links_cap_reached", "seo.html_truncated") }));
+    }
+  }
+
+  // Lighthouse SEO as one line, unmodified, outside this score.
+  {
+    const lh = v("seo.lighthouse_seo_score");
+    const psi = str("seo.psi_status");
+    if (typeof lh === "number") {
+      checks.push({ line: { check: `Google Lighthouse SEO score: ${lh}/100 (Google's, shown unmodified, not part of this score)`, result: "advisory", points: 0, factIds: ids("seo.lighthouse_seo_score") }, weight: 0 });
+      const failed = list("seo.lighthouse_failed");
+      if (failed.length) notes.push(`Lighthouse SEO audits not passed: ${failed.slice(0, 4).join("; ")}.`);
+    } else if (has("seo.psi_status")) {
+      checks.push({ line: { check: `Google Lighthouse SEO score: not measured. ${ev("seo.psi_status") ?? psi}`, result: "not-measured", points: 0, factIds: ids("seo.psi_status") }, weight: 0 });
+    }
+  }
+
+  const possible = checks.reduce((s, c) => s + c.weight, 0);
+  const earned = checks.reduce((s, c) => s + (c.weight ? c.line.points : 0), 0);
+  const ordered = sortFindings(findings);
+  const scored = possible > 0 ? finalScore((earned / possible) * 100, ordered) : null;
+  notes.push("Checks read the HTML the server sends; anything added later by JavaScript is not seen.");
+  const coverageLow = has("robots.fetch_error") || has("sitemap.fetch_error") || v("seo.links_cap_reached") === true;
+  const psiDown = has("seo.psi_status") && str("seo.psi_status") !== "ok";
+  return {
+    room: "searchability",
+    score: scored?.score ?? null,
+    outOf: 100,
+    scoreLabel: "Searchability readiness checklist",
+    working: scored
+      ? {
+          method: `Each check earns the points shown; the score is points earned out of ${Math.round(possible * 10) / 10} measured, scaled to 100, rounded down and capped by the worst open issue. Checks that could not run are left out.`,
+          lines: checks.map((c) => c.line),
+          ...(scored.cap ? { cap: scored.cap } : {}),
+        }
+      : null,
+    findings: ordered,
+    notes,
+    ...(coverageLow
+      ? { degraded: { reason: "low_coverage" as const, detail: "robots.txt, the sitemap or the link sample could not be fully read." } }
+      : psiDown
+        ? { degraded: { reason: "psi_unavailable" as const, detail: "The Lighthouse SEO score is not available for this run; the checklist score does not depend on it." } }
+        : {}),
+    usedLlm: false,
+  };
+}
+
+const KIND_ORDER: Record<Finding["kind"], number> = { issue: 0, "needs-input": 1, strength: 2, advisory: 3 };
+function sortFindings(fs: Finding[]): Finding[] {
+  return [...fs].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || severityRank(a.severity) - severityRank(b.severity));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Optional LLM: rank the top three and draft a title and description. Never scores.
+// ---------------------------------------------------------------------------------------------
+
+const SYSTEM = `You are the Searchability room: you judge how ready one web page is to be found in search, from facts code has already measured.
+Your job: pick the three code findings that matter most for this business to be found, and draft a better page title and meta description using only words and facts from the page evidence.
+Do not claim: rankings, traffic, or penalties without explicit data; PageSpeed/CrUX values without measured output; competitor facts without sources.`;
+
+const Answer = z.object({
+  top: z.array(z.string()).max(3),
+  title_suggestion: z.string().nullable(),
+  description_suggestion: z.string().nullable(),
+});
+
+// Numbers in a suggestion must come from the page; anything else is an invented claim.
+function grounded(s: string, page: string): boolean {
+  return (s.match(/\d[\d,.]*/g) ?? []).every((n) => page.includes(n)) && !/[<>{}]/.test(s);
+}
+
+export async function enrichWithLlm(result: RoomResult, facts: Fact[], siteType: SiteTypeGuess | null, llm: LlmClient): Promise<RoomResult> {
+  const issues = result.findings.filter((f) => f.kind === "issue");
+  if (!issues.length) return result;
+  const get = (id: string) => facts.find((f) => f.id === id)?.value;
+  const excerpt = String(get("seo.text_excerpt") ?? "");
+  const page = [`Title: ${get("seo.title") ?? "(none)"}`, `Meta description: ${get("seo.meta_description") ?? "(none)"}`, `H1: ${(get("seo.h1_texts") as string[] | undefined)?.join(" | ") ?? "(none)"}`, `Opening text: ${excerpt}`].join("\n");
+  const r = await llm.json({
+    system: SYSTEM,
+    task: `Findings (id: title):\n${issues.map((f) => `${f.id}: ${f.title}`).join("\n")}\nSite type: ${siteType?.type ?? "unknown"}.
+Answer with {"top":["<finding id>", ...up to 3, most important first],"title_suggestion":"30-60 characters or null","description_suggestion":"120-160 characters or null"}.
+Example: {"top":["searchability.description_missing","searchability.h1_missing"],"title_suggestion":"Family Dental Care in Leeds | Smile Studio","description_suggestion":"Gentle family dentistry in central Leeds: check-ups, hygiene and emergency appointments, with evening slots on weekdays. Book online in two minutes."}`,
+    // Page text goes only in <page_evidence>, never in the <facts> block the model treats as established.
+    facts: facts.filter((f) => !["seo.text_excerpt", "seo.title", "seo.meta_description", "seo.h1_texts"].includes(f.id)),
+    evidence: page,
+    schema: Answer,
+    maxTokens: 500,
+  });
+  if (!r.ok) return { ...result, notes: [...result.notes, `AI ranking unavailable (${r.detail}); findings are ranked by severity.`], degraded: result.degraded ?? { reason: "llm_unavailable", detail: r.detail } };
+  const known = new Set(issues.map((f) => f.id));
+  const top = [...new Set(r.data.top.filter((id) => known.has(id)))];
+  const pageText = `${page}`;
+  const patch = (f: Finding): Finding => {
+    const t = r.data.title_suggestion?.trim();
+    const d = r.data.description_suggestion?.trim();
+    if (t && f.target === "title_tag" && f.kind === "issue" && [...t].length >= 30 && [...t].length <= 60 && grounded(t, pageText) && !isVerbatim(t, String(get("seo.title") ?? "")))
+      return { ...f, recommendation: `${f.recommendation} A starting point: "${t}".` };
+    if (d && f.target === "meta_description" && f.kind === "issue" && [...d].length >= 120 && [...d].length <= 160 && grounded(d, pageText))
+      return { ...f, recommendation: `${f.recommendation} A starting point: "${d}".` };
+    return f;
+  };
+  const rank = (f: Finding) => (top.includes(f.id) ? top.indexOf(f.id) : top.length);
+  const findings = result.findings.map(patch);
+  const ranked = [...findings.filter((f) => top.includes(f.id)).sort((a, b) => rank(a) - rank(b)), ...findings.filter((f) => !top.includes(f.id))];
+  return { ...result, findings: ranked, usedLlm: true, notes: top.length ? [...result.notes, "The top three were chosen with AI help; the score is computed in code."] : result.notes };
+}
+
+const RebuttalAnswer = z.object({ text: z.string().min(1).max(600), concedes: z.boolean() });
+
+export async function rebutSearchability(input: RebuttalInput, llm: LlmClient): Promise<Rebuttal | null> {
+  const mine = input.side === "a" ? input.conflict.a : input.conflict.b;
+  const theirs = input.side === "a" ? input.conflict.b : input.conflict.a;
+  const r = await llm.json({
+    system: `${SYSTEM}\nNow another room disagrees with one of your recommendations. Defend it, or concede if their evidence outweighs yours for this site, in at most 60 plain words.`,
+    task: `Your finding: ${mine.title}. Your recommendation: ${mine.recommendation}
+Their room: ${theirs.room}. Their finding: ${theirs.title}. Their recommendation: ${theirs.recommendation}
+Trade-off: ${input.conflict.tradeoff}${input.conflict.rule ? `. Standing rule: ${input.conflict.rule}` : ""}. Site type: ${input.siteType.type}.
+Answer with {"text":"at most 60 words","concedes":true|false}. Example: {"text":"Keep the analytics tag: without it the owner cannot see which searches bring visitors. Load it after the page is usable so Speed loses little.","concedes":false}`,
+    facts: input.facts,
+    schema: RebuttalAnswer,
+    maxTokens: 200,
+  });
+  if (!r.ok) return null;
+  const words = r.data.text.trim().split(/\s+/);
+  return {
+    conflictId: input.conflict.id,
+    room: "searchability",
+    findingId: mine.findingId,
+    text: words.length > 60 ? `${words.slice(0, 60).join(" ")}...` : words.join(" "),
+    concedes: r.data.concedes,
+  };
+}

@@ -1,0 +1,116 @@
+{
+  "category": "publisher-media-blog",
+  "label": "publisher and blog",
+  "version": "2026-11-16.1",
+  "fetched": "2026-11-16",
+  "verified": "2026-11-16",
+  "review_by": "2026-12-14",
+  "source": "docs/exemplars/publisher-media-blog.md",
+  "subtypes": [],
+  "exemplars": [
+    { "id": "guardian", "name": "The Guardian", "urls": ["https://www.theguardian.com/uk", "https://www.theguardian.com/about", "https://www.theguardian.com/lifeandstyle/2026/nov/15/gout-is-on-the-rise-and-excruciating-why-are-sufferers-still-judged-for-it"] },
+    { "id": "bbc", "name": "BBC News", "urls": ["https://www.bbc.com/news", "https://www.bbc.co.uk/aboutthebbc", "https://www.bbc.com/news/articles/c6m25zg88k45o"] },
+    { "id": "nyt", "name": "The New York Times", "urls": ["https://www.nytimes.com/"] },
+    { "id": "smashing", "name": "Smashing Magazine", "urls": ["https://www.smashingmagazine.com/", "https://www.smashingmagazine.com/about/"] },
+    { "id": "waitbutwhy", "name": "Wait But Why", "urls": ["https://waitbutwhy.com/", "https://waitbutwhy.com/2020/09/universe.html"] }
+  ],
+  "checks": [
+    {
+      "id": "pub.headline_length", "title": "Write story headlines of about 6 to 14 words that say what happened",
+      "shared": { "id": "headlines_median", "params": { "min": 5, "max": 16 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["guardian", "bbc", "nyt", "smashing", "waitbutwhy"], "level": "pattern", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "half-day",
+      "template": "Your headlines average {n} words. Strong publishers use about 6 to 14 words that say what happened or what the reader will learn. Name who, what or how many.",
+      "quote_ids": ["guardian-1", "waitbutwhy-2"]
+    },
+    {
+      "id": "pub.byline", "title": "Put a real author name on every article",
+      "shared": { "id": "byline", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["guardian", "bbc", "nyt", "smashing"], "level": "pattern", "owner": "coach",
+      "target": "bylines", "action": "add", "effort": "hours",
+      "template": "Put a real author name on every article and link it to a short profile. Named writers are one of the strongest trust signals for readers and search engines.",
+      "quote_ids": []
+    },
+    {
+      "id": "pub.dated", "title": "Show when each story was published, and publish regularly",
+      "shared": { "id": "freshness", "params": { "days": 180 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["guardian", "bbc", "nyt", "smashing", "waitbutwhy"], "level": "pattern", "owner": "coach",
+      "target": "freshness", "action": "add", "effort": "hours",
+      "template": "Readers cannot tell how current this is: the newest date shown is {date}. Show the date on every story (and an 'updated' date when you change one), and post regularly or label older pieces as archive.",
+      "quote_ids": []
+    },
+    {
+      "id": "pub.about_pages", "title": "Link About and Contact (or a standards page) from every page",
+      "shared": null, "detect": { "kind": "regex", "scope": ["links"], "all": ["\\babout\\b", "contact|corrections|ethics|editorial|standards"] },
+      "applies_to": "all", "exemplar_pass": ["guardian", "bbc", "nyt", "smashing", "waitbutwhy"], "level": "pattern", "owner": "coach",
+      "target": "policy_pages", "action": "add", "effort": "hours",
+      "unknown_when": ["footer_empty"],
+      "template": "Add an About page that says who runs the site, how it is funded and how to contact you. If you report news, add a short corrections policy.",
+      "quote_ids": ["smashing-4", "guardian-3"]
+    },
+    {
+      "id": "pub.newsletter_benefit", "title": "Say what subscribers get and how often",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "\\b(daily|weekly|monthly|once a (week|month)|every (week|day|month)|delivered|\\d+ minutes a day)\\b" },
+      "applies_to": "all", "exemplar_pass": ["nyt", "smashing"], "level": "differentiator", "owner": "coach",
+      "target": "call_to_action", "action": "change", "effort": "hours",
+      "unknown_when": [{ "absent": { "scope": ["page", "links"], "pattern": "subscribe|newsletter|sign up" } }],
+      "template": "Your sign-up does not say what readers get. Tell people what they get and how often, e.g. 'Useful tips, delivered once a week.' If you have a real subscriber count, show it.",
+      "quote_ids": ["smashing-1", "nyt-3"]
+    },
+    {
+      "id": "pub.font_families", "title": "Use one serif for reading and one sans for labels",
+      "shared": { "id": "font_families", "params": { "max": 3 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["guardian", "bbc", "nyt", "smashing", "waitbutwhy"], "level": "pattern", "owner": "coach",
+      "target": "typeface", "action": "change", "effort": "half-day",
+      "template": "Your site uses {n} different fonts ({fonts}). Leading publishers use one serif for reading and one sans for labels. Pick two and apply them everywhere.",
+      "quote_ids": []
+    },
+    {
+      "id": "pub.article_schema", "title": "Add article structured data",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["guardian", "bbc"], "level": "differentiator", "owner": "searchability",
+      "target": "structured_data", "action": "add", "effort": "hours",
+      "template": "Add article structured data (headline, author, date).",
+      "quote_ids": []
+    },
+    {
+      "id": "pub.link_labels", "title": "Name link destinations instead of 'Read more'",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["guardian", "bbc", "nyt", "smashing", "waitbutwhy"], "level": "pattern", "owner": "searchability",
+      "target": "link_text", "action": "change", "effort": "hours",
+      "template": "Name the destination in each link.",
+      "quote_ids": []
+    },
+    {
+      "id": "pub.alt_text", "title": "Describe images in alt text",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["smashing"], "level": "differentiator", "owner": "access",
+      "target": "image_alt", "action": "add", "effort": "hours",
+      "template": "Add short alt text that says what each photo shows.",
+      "quote_ids": []
+    }
+  ],
+  "quotes": [
+    { "id": "guardian-1", "exemplar": "guardian", "url": "https://www.theguardian.com/lifeandstyle/2026/nov/15/gout-is-on-the-rise-and-excruciating-why-are-sufferers-still-judged-for-it", "text": "Gout is on the rise – and excruciating. Why are sufferers still judged for it?", "context": "article headline", "verified": "2026-11-16", "expires": null },
+    { "id": "guardian-2", "exemplar": "guardian", "url": "https://www.theguardian.com/lifeandstyle/2026/nov/15/gout-is-on-the-rise-and-excruciating-why-are-sufferers-still-judged-for-it", "text": "About 1.6 million people in the UK have this agonising condition", "context": "standfirst under the headline", "verified": "2026-11-16", "expires": null },
+    { "id": "guardian-3", "exemplar": "guardian", "url": "https://www.theguardian.com/about", "text": "The Guardian has over 1 million recurring digital supporters from more than 180 countries around the world.", "context": "about page", "verified": "2026-11-16", "expires": null },
+    { "id": "guardian-4", "exemplar": "guardian", "url": "https://www.theguardian.com/about", "text": "Choose to give once from just £1, or set up a recurring amount to power our reporting every month or year.", "context": "reader-funding ask", "verified": "2026-11-16", "expires": null },
+    { "id": "bbc-1", "exemplar": "bbc", "url": "https://www.bbc.com/news", "text": "Thousands of US flights still cancelled or delayed two days after grounding of planes nationwide", "context": "homepage headline", "verified": "2026-11-16", "expires": "2026-11-23" },
+    { "id": "bbc-2", "exemplar": "bbc", "url": "https://www.bbc.com/news", "text": "The US transport secretary says that normal air-traffic operations may not be restored until Monday.", "context": "one-line summary under the headline", "verified": "2026-11-16", "expires": "2026-11-23" },
+    { "id": "bbc-3", "exemplar": "bbc", "url": "https://www.bbc.com/news/articles/c6m25zg88k45o", "text": "The BBC has asked the White House and Starlink for comment.", "context": "right-of-reply line", "verified": "2026-11-16", "expires": null },
+    { "id": "bbc-4", "exemplar": "bbc", "url": "https://www.bbc.co.uk/aboutthebbc", "text": "The BBC is the world’s leading public service broadcaster", "context": "about page", "verified": "2026-11-16", "expires": null },
+    { "id": "nyt-1", "exemplar": "nyt", "url": "https://www.nytimes.com/", "text": "These top stories are free to read.", "context": "what is free", "verified": "2026-11-16", "expires": null },
+    { "id": "nyt-2", "exemplar": "nyt", "url": "https://www.nytimes.com/", "text": "Jensen Huang Carried a Secret for More Than a Year. It Led to His Downfall.", "context": "homepage headline", "verified": "2026-11-16", "expires": "2026-11-23" },
+    { "id": "nyt-3", "exemplar": "nyt", "url": "https://www.nytimes.com/", "text": "The biggest stories of our time, in 20 minutes a day.", "context": "newsletter and podcast menu", "verified": "2026-11-16", "expires": null },
+    { "id": "nyt-4", "exemplar": "nyt", "url": "https://www.nytimes.com/", "text": "Live news, investigations, opinion, photos and video by the journalists of The New York Times from more than 150 countries around the world.", "context": "meta description", "verified": "2026-11-16", "expires": null },
+    { "id": "smashing-1", "exemplar": "smashing", "url": "https://www.smashingmagazine.com/", "text": "Useful front-end & UX tips, delivered once a week.", "context": "newsletter sign-up", "verified": "2026-11-16", "expires": null },
+    { "id": "smashing-2", "exemplar": "smashing", "url": "https://www.smashingmagazine.com/", "text": "On front-end & UX. Trusted by 182,000+ folks.", "context": "subscriber count", "verified": "2026-11-16", "expires": null },
+    { "id": "smashing-3", "exemplar": "smashing", "url": "https://www.smashingmagazine.com/", "text": "An AI feature can save users time on a task, only for them to spend it checking the results.", "context": "article card summary", "verified": "2026-11-16", "expires": null },
+    { "id": "smashing-4", "exemplar": "smashing", "url": "https://www.smashingmagazine.com/about/", "text": "Before an article is published, it’s reviewed by independent reviewers", "context": "about page standards", "verified": "2026-11-16", "expires": null },
+    { "id": "waitbutwhy-1", "exemplar": "waitbutwhy", "url": "https://waitbutwhy.com/", "text": "A popular long-form, stick-figure-illustrated blog about almost everything.", "context": "meta description", "verified": "2026-11-16", "expires": null },
+    { "id": "waitbutwhy-2", "exemplar": "waitbutwhy", "url": "https://waitbutwhy.com/", "text": "How to Pick a Career (That Actually Fits You)", "context": "post title", "verified": "2026-11-16", "expires": null },
+    { "id": "waitbutwhy-3", "exemplar": "waitbutwhy", "url": "https://waitbutwhy.com/2020/09/universe.html", "text": "I have a surprise for you.", "context": "first-person voice", "verified": "2026-11-16", "expires": null },
+    { "id": "waitbutwhy-4", "exemplar": "waitbutwhy", "url": "https://waitbutwhy.com/2020/09/universe.html", "text": "Thousands of human hours later, the app is done. 250 objects, 30,000+ words of explanations and fun facts", "context": "article", "verified": "2026-11-16", "expires": null }
+  ],
+  "excluded": ["NYT subscription page (error page) and Guardian contribute page (browser-rendered): not analysed", "Smashing article page: not fetched"]
+}

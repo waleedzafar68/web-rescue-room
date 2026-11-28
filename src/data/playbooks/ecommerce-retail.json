@@ -1,0 +1,171 @@
+{
+  "category": "ecommerce-retail",
+  "label": "online shop",
+  "version": "2026-11-16.1",
+  "fetched": "2026-11-16",
+  "verified": "2026-11-16",
+  "review_by": "2026-12-14",
+  "source": "docs/exemplars/ecommerce-retail.md",
+  "subtypes": [],
+  "exemplars": [
+    { "id": "apple", "name": "Apple", "urls": ["https://www.apple.com/", "https://www.apple.com/iphone/"] },
+    { "id": "ikea", "name": "IKEA (US)", "urls": ["https://www.ikea.com/us/en/", "https://www.ikea.com/us/en/cat/billy-bookcases-58288/"] },
+    { "id": "allbirds", "name": "Allbirds", "urls": ["https://www.allbirds.com/"] },
+    { "id": "glossier", "name": "Glossier", "urls": ["https://www.glossier.com/"] },
+    { "id": "everlane", "name": "Everlane", "urls": ["https://www.everlane.com/", "https://www.everlane.com/pages/about"] }
+  ],
+  "checks": [
+    {
+      "id": "retail.hero_headline_length", "title": "Keep the main headline to 2 to 10 words that say the offer",
+      "shared": { "id": "headline_words", "params": { "min": 2, "max": 10, "fallback_h2": true } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["apple", "ikea", "allbirds", "glossier", "everlane"], "level": "pattern", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "hours",
+      "template": "Your main headline is {n} words long. Top stores keep it to 2 to 8 words. Say the offer and save the detail for the line below.",
+      "quote_ids": ["allbirds-1", "apple-1"]
+    },
+    {
+      "id": "retail.h1_not_brand_only", "title": "Use the headline for what you sell, not the store name",
+      "shared": { "id": "headline_not_generic", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["allbirds"], "level": "best-practice", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "hours",
+      "template": "Your headline says '{h1}'. Shoppers can already see your name in the logo. Use the headline to say what you sell or what's on offer right now. Big brands get away with a name-only headline; a small shop can't.",
+      "quote_ids": ["allbirds-1"]
+    },
+    {
+      "id": "retail.offer_has_number", "title": "Lead the first screen with a concrete number: a price, saving or count",
+      "shared": null, "detect": { "kind": "regex", "scope": ["hero"], "pattern": "[$£€]\\s?\\d|\\d+\\s?%|\\b\\d+\\s+(for|stores?|days?)\\b" },
+      "applies_to": "all", "exemplar_pass": ["ikea", "allbirds", "glossier", "everlane"], "level": "pattern", "owner": "coach",
+      "target": "pricing_info", "action": "add", "effort": "hours",
+      "template": "Your first screen has no concrete number. Leading stores lead with one: '[percent] off [items] until [date]', '[count] for [price]', 'Starting at [price]'.",
+      "quote_ids": ["everlane-1", "ikea-1"]
+    },
+    {
+      "id": "retail.shipping_threshold", "title": "State the delivery cost or free-shipping threshold up top",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "free (standard |ground |express )?(shipping|delivery)[^\\n]{0,30}[$£€]\\s?\\d+|deliver(y|ies) start(s|ing) at [$£€]\\s?\\d+" },
+      "applies_to": "all", "exemplar_pass": ["ikea", "allbirds", "glossier"], "level": "differentiator", "owner": "coach",
+      "target": "pricing_info", "action": "add", "effort": "hours",
+      "template": "Shoppers look for delivery cost first. Add a top bar line such as 'Free shipping on orders over [amount]'.",
+      "quote_ids": ["allbirds-2", "glossier-2"]
+    },
+    {
+      "id": "retail.returns_visible", "title": "Make the returns promise easy to find",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page", "links"], "pattern": "\\d+[- ]day (easy )?returns?|return policy|returns? ?(&|/|and) ?exchanges|(^|\\n)returns\\b|/returns\\b|/refund" },
+      "applies_to": "all", "exemplar_pass": ["ikea", "allbirds", "glossier", "everlane"], "level": "pattern", "owner": "coach",
+      "target": "policy_pages", "action": "add", "effort": "hours",
+      "template": "Make returns easy to find. Put '[number]-day returns' near the price or in the top bar, and link a Returns page in the footer.",
+      "quote_ids": ["allbirds-4"]
+    },
+    {
+      "id": "retail.prices_on_home", "title": "Print prices on the homepage product tiles",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "[$£€]\\s?\\d", "min": 3 },
+      "applies_to": "all", "exemplar_pass": ["ikea", "allbirds", "glossier", "everlane"], "level": "pattern", "owner": "coach",
+      "target": "pricing_info", "action": "add", "effort": "hours",
+      "template": "Your homepage shows no prices. Leading stores print the price on every product tile so shoppers don't have to click to find out.",
+      "quote_ids": ["glossier-3"]
+    },
+    {
+      "id": "retail.sale_anchor", "title": "Show the old price beside the sale price",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "[$£€]\\d[\\d.,]*\\s+[$£€]\\d|regular price|was [$£€]\\d|compare at" },
+      "applies_to": "all", "exemplar_pass": ["ikea", "allbirds", "glossier"], "level": "differentiator", "owner": "coach",
+      "target": "pricing_info", "action": "change", "effort": "hours",
+      "unknown_when": [{ "absent": { "scope": ["page"], "pattern": "\\bsale\\b|\\d+\\s?% off" } }],
+      "template": "If something is on sale, show the old price next to the new one so the saving is obvious.",
+      "quote_ids": ["glossier-3"]
+    },
+    {
+      "id": "retail.review_count_shown", "title": "Show star ratings with the number of reviews",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "\\d(\\.\\d)?\\s*(out of 5|stars?)[^\\n]{0,60}(\\(\\d[\\d,]*\\)|\\d[\\d,]* reviews)|\\b\\d[\\d,]*\\s+(customer |verified )?reviews\\b" },
+      "applies_to": "all", "exemplar_pass": ["ikea"], "level": "differentiator", "owner": "coach", "kind": "needs-input",
+      "target": "testimonials", "action": "add", "effort": "half-day",
+      "template": "Show star ratings with the number of reviews on each product ('[rating] out of 5, [count] reviews'). The count is what makes a rating believable. Only you know your real figures.",
+      "quote_ids": ["ikea-2"]
+    },
+    {
+      "id": "retail.cta_verb_object", "title": "Use verb-plus-thing buttons such as 'Shop women' or 'Add to bag'",
+      "shared": { "id": "cta_label", "params": { "max_words": 3, "verbs": "^(shop|buy|add|choose|find|get|explore|discover|learn|order)\\b" } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["apple", "ikea", "allbirds", "glossier", "everlane"], "level": "pattern", "owner": "coach",
+      "target": "call_to_action", "action": "change", "effort": "hours",
+      "template": "Buttons like '{cta}' don't say what happens next. Use verb + thing: 'Shop women', 'Add to bag', 'Find a store'.",
+      "quote_ids": []
+    },
+    {
+      "id": "retail.nav_concrete", "title": "Name product groups in a top menu of 4 to 12 short labels",
+      "shared": { "id": "nav", "params": { "min": 4, "max": 12, "max_words": 3, "vague": "^(about|our story|explore|collections|discover|our world)$" } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["apple", "ikea", "allbirds", "glossier", "everlane"], "level": "pattern", "owner": "coach",
+      "target": "navigation", "action": "change", "effort": "hours",
+      "template": "Your top menu says '{labels}'. Shoppers scan for what they want to buy. Name your product groups ('Rings', 'Candles', 'Gifts') and put 'Sale' at the top level.",
+      "quote_ids": []
+    },
+    {
+      "id": "retail.contact_concrete", "title": "Show a phone number, support email or store finder",
+      "shared": { "id": "contact_route", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["apple", "ikea", "allbirds", "glossier", "everlane"], "level": "pattern", "owner": "coach",
+      "target": "contact_details", "action": "add", "effort": "hours",
+      "template": "Show shoppers a real person behind the store: add a phone number or support email to your footer.",
+      "quote_ids": ["ikea-3"]
+    },
+    {
+      "id": "retail.sentence_length", "title": "Write short lines of about 7 to 12 words",
+      "shared": { "id": "sentence_length", "params": { "max": 14 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["apple", "ikea", "allbirds", "glossier", "everlane"], "level": "pattern", "owner": "coach",
+      "target": "body_copy", "action": "change", "effort": "half-day",
+      "template": "Your sentences average {n} words. Leading stores write in short lines of 7 to 12 words. Cut each sentence to one idea.",
+      "quote_ids": ["everlane-3"]
+    },
+    {
+      "id": "retail.type_restraint", "title": "Use one typeface in two or three weights",
+      "shared": { "id": "font_families", "params": { "max": 2 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["apple", "ikea", "allbirds", "glossier", "everlane"], "level": "pattern", "owner": "coach",
+      "target": "typeface", "action": "change", "effort": "half-day",
+      "template": "Your page uses {n} fonts ({fonts}). Top stores use one font in two or three weights. Pick one and use it everywhere.",
+      "quote_ids": []
+    },
+    {
+      "id": "retail.product_schema", "title": "Add product schema with price and stars",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["ikea"], "level": "differentiator", "owner": "searchability",
+      "target": "structured_data", "action": "add", "effort": "half-day",
+      "template": "Add product schema so Google can show your price and stars in search results.",
+      "quote_ids": []
+    },
+    {
+      "id": "retail.img_alt_coverage", "title": "Describe product images in alt text",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["apple", "ikea", "allbirds", "glossier"], "level": "pattern", "owner": "access",
+      "target": "image_alt", "action": "add", "effort": "hours",
+      "template": "Add alt text to product images.",
+      "quote_ids": []
+    },
+    {
+      "id": "retail.superlative_backed", "title": "Back every superlative with a number or a source",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["apple"], "level": "differentiator", "owner": "text-slop",
+      "target": "stock_phrases", "action": "change", "effort": "hours",
+      "template": "Back superlatives with a number, an award or a source.",
+      "quote_ids": []
+    }
+  ],
+  "quotes": [
+    { "id": "apple-1", "exemplar": "apple", "url": "https://www.apple.com/", "text": "Love it. Lease it. Upgrade it.", "context": "subhead", "verified": "2026-11-16", "expires": null },
+    { "id": "apple-2", "exemplar": "apple", "url": "https://www.apple.com/", "text": "The most accurate heart rate sensing in a wearable.", "context": "footnoted to an Apple-conducted study", "verified": "2026-11-16", "expires": null },
+    { "id": "apple-3", "exemplar": "apple", "url": "https://www.apple.com/iphone/", "text": "Get up to $1200 in credit on a new iPhone after trade‑in.", "context": "trade-in offer", "verified": "2026-11-16", "expires": "2026-12-31" },
+    { "id": "apple-4", "exemplar": "apple", "url": "https://www.apple.com/iphone/", "text": "Choose two‑hour delivery from an Apple Store, free delivery, or easy pickup options.", "context": "buying service", "verified": "2026-11-16", "expires": null },
+    { "id": "ikea-1", "exemplar": "ikea", "url": "https://www.ikea.com/us/en/", "text": "Up to 30% off select sofas and sectionals thru 11/24", "context": "offer list", "verified": "2026-11-16", "expires": "2026-11-24" },
+    { "id": "ikea-2", "exemplar": "ikea", "url": "https://www.ikea.com/us/en/", "text": "Review: 4.7 out of 5 stars. Total reviews: (1677)", "context": "BILLY bookcase tile", "verified": "2026-11-16", "expires": null },
+    { "id": "ikea-3", "exemplar": "ikea", "url": "https://www.ikea.com/us/en/", "text": "Order online and pick up at your local store.", "context": "service line", "verified": "2026-11-16", "expires": null },
+    { "id": "ikea-4", "exemplar": "ikea", "url": "https://www.ikea.com/us/en/cat/billy-bookcases-58288/", "text": "Run, don't walk: This white BILLY bookcase is an IKEA classic and it's available in-store now for less.", "context": "listing intro", "verified": "2026-11-16", "expires": null },
+    { "id": "allbirds-1", "exemplar": "allbirds", "url": "https://www.allbirds.com/", "text": "Our biggest sale. Your comfiest season.", "context": "H1", "verified": "2026-11-16", "expires": "2026-12-31" },
+    { "id": "allbirds-2", "exemplar": "allbirds", "url": "https://www.allbirds.com/", "text": "Free ground shipping on orders over $100", "context": "top bar", "verified": "2026-11-16", "expires": null },
+    { "id": "allbirds-3", "exemplar": "allbirds", "url": "https://www.allbirds.com/", "text": "We replace petroleum-based synthetics with natural alternatives wherever we can. Like using wool, tree fiber, and sugarcane.", "context": "materials claim", "verified": "2026-11-16", "expires": null },
+    { "id": "allbirds-4", "exemplar": "allbirds", "url": "https://www.allbirds.com/", "text": "Our standard return policy is 30 days.", "context": "refund policy modal", "verified": "2026-11-16", "expires": null },
+    { "id": "glossier-1", "exemplar": "glossier", "url": "https://www.glossier.com/", "text": "Get 3 Balms for $30! Today only.", "context": "bundle offer", "verified": "2026-11-16", "expires": "2026-11-17" },
+    { "id": "glossier-2", "exemplar": "glossier", "url": "https://www.glossier.com/", "text": "Free standard shipping on orders $40+", "context": "top bar", "verified": "2026-11-16", "expires": null },
+    { "id": "glossier-3", "exemplar": "glossier", "url": "https://www.glossier.com/", "text": "Sale price $65 Regular price $105", "context": "The Glossier Icons tile", "verified": "2026-11-16", "expires": "2026-12-31" },
+    { "id": "glossier-4", "exemplar": "glossier", "url": "https://www.glossier.com/", "text": "At Glossier, we make products inspired by real life, embracing the ethos of Skin First. Makeup Second™.", "context": "brand ethos", "verified": "2026-11-16", "expires": null },
+    { "id": "everlane-1", "exemplar": "everlane", "url": "https://www.everlane.com/", "text": "Three responsibly crafted styles at prices that make sense. Starting at $48.", "context": "hero", "verified": "2026-11-16", "expires": null },
+    { "id": "everlane-2", "exemplar": "everlane", "url": "https://www.everlane.com/", "text": "We get specific. Materials, factories, certifications—all verified, traceable, and third-party backed. Because secrets aren't sustainable.", "context": "values claim", "verified": "2026-11-16", "expires": null },
+    { "id": "everlane-3", "exemplar": "everlane", "url": "https://www.everlane.com/", "text": "Visit one of our 11 stores and experience it for yourself.", "context": "stores line", "verified": "2026-11-16", "expires": null },
+    { "id": "everlane-4", "exemplar": "everlane", "url": "https://www.everlane.com/pages/about", "text": "We reveal the true costs behind all of our products—from materials to labor to transportation", "context": "about page", "verified": "2026-11-16", "expires": null }
+  ],
+  "excluded": ["Patagonia: maintenance page on every fetch", "Warby Parker (403) and Bombas (429): blocked"]
+}

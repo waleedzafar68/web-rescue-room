@@ -1,0 +1,154 @@
+{
+  "category": "government-public-sector",
+  "label": "public service",
+  "version": "2026-11-16.1",
+  "fetched": "2026-11-16",
+  "verified": "2026-11-16",
+  "review_by": "2026-12-14",
+  "source": "docs/exemplars/government-public-sector.md",
+  "subtypes": [],
+  "exemplars": [
+    { "id": "govuk", "name": "GOV.UK", "urls": ["https://www.gov.uk/", "https://www.gov.uk/apply-renew-passport"] },
+    { "id": "usagov", "name": "USA.gov", "urls": ["https://www.usa.gov/", "https://www.usa.gov/passport"] },
+    { "id": "canada", "name": "Canada.ca", "urls": ["https://www.canada.ca/en.html", "https://www.canada.ca/en/services/benefits/ei.html"] },
+    { "id": "servicensw", "name": "Service NSW", "urls": ["https://www.service.nsw.gov.au/"] },
+    { "id": "govsg", "name": "gov.sg", "urls": ["https://www.gov.sg/", "https://www.gov.sg/explainers"] }
+  ],
+  "checks": [
+    {
+      "id": "gov.h1_length", "title": "Name the task or service in a main heading of 9 words or fewer",
+      "shared": { "id": "headline_words", "params": { "min": 1, "max": 9 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["govuk", "usagov", "canada", "servicensw", "govsg"], "level": "pattern", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "hours",
+      "template": "Your main heading says '{h1}'. The best public-service sites use the heading to name what people came to do, for example 'Apply for a parking permit'. Rewrite it in 9 words or fewer, starting with the service or the task.",
+      "quote_ids": ["govuk-1"]
+    },
+    {
+      "id": "gov.h1_not_welcome", "title": "Start the heading with the task, not 'Welcome' or the body's name",
+      "shared": { "id": "headline_not_generic", "params": {} }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["govuk", "usagov", "govsg"], "level": "differentiator", "owner": "coach",
+      "target": "headline", "action": "change", "effort": "hours",
+      "template": "Your main heading says '{h1}'. Name what people came to do instead, starting with the service or the task.",
+      "quote_ids": ["govuk-1"]
+    },
+    {
+      "id": "gov.summary_line", "title": "Add one plain sentence under the heading saying what the page lets people do",
+      "shared": { "id": "subline", "params": { "min": 5, "max": 25, "blocks": 1 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["govuk", "usagov", "canada"], "level": "differentiator", "owner": "coach",
+      "target": "headline", "action": "add", "effort": "hours",
+      "template": "Add one plain sentence under your heading saying what this page lets people do, for example 'Use this service to renew your licence and pay online.'",
+      "quote_ids": ["govuk-2", "usagov-1"]
+    },
+    {
+      "id": "gov.top_tasks", "title": "Add a 'Most requested' list of your top tasks near the top",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "popular on|most requested|how do i|top tasks|quick links|popular pages|popular services|most popular" },
+      "applies_to": "all", "exemplar_pass": ["govuk", "usagov", "canada", "servicensw"], "level": "pattern", "owner": "coach",
+      "target": "navigation", "action": "add", "effort": "half-day",
+      "template": "Visitors come for a handful of tasks. Add a 'Most requested' list near the top with your 4 to 6 most common jobs, for example 'Check your bin collection day'.",
+      "quote_ids": []
+    },
+    {
+      "id": "gov.sentence_length", "title": "Keep sentences to about 8 to 15 words",
+      "shared": { "id": "sentence_length", "params": { "max": 15 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["govuk", "usagov", "canada", "servicensw", "govsg"], "level": "pattern", "owner": "coach",
+      "target": "body_copy", "action": "change", "effort": "half-day",
+      "template": "Your sentences average {n} words. Leading government sites average 8 to 15. Split long sentences and put one idea in each.",
+      "quote_ids": ["govuk-3"]
+    },
+    {
+      "id": "gov.you_voice", "title": "Talk to the reader: 'you' well ahead of 'we'",
+      "shared": { "id": "you_over_we", "params": { "ratio": 1.5 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["govuk", "usagov", "canada", "servicensw"], "level": "pattern", "owner": "coach",
+      "target": "body_copy", "action": "change", "effort": "half-day",
+      "template": "Your copy says 'we' {we} times and 'you' {you} times. Turn sentences around to the visitor, for example change 'We offer permits' to 'You can apply for a permit'.",
+      "quote_ids": ["canada-1"]
+    },
+    {
+      "id": "gov.concrete_facts", "title": "State the cost, the time it takes or who to call",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page", "links"], "pattern": "[$£€]\\s?\\d|\\b\\d+\\s?(days?|weeks?|hours?|minutes?)\\b|\\b\\d{3,4}[\\s-]?\\d{3,4}\\b|tel:" },
+      "applies_to": "all", "exemplar_pass": ["govuk", "usagov", "canada", "servicensw", "govsg"], "level": "pattern", "owner": "coach",
+      "target": "pricing_info", "action": "add", "effort": "hours",
+      "template": "People want to know the cost, how long it takes and who to call. State at least one of these plainly, for example 'It costs [fee] and takes [days] working days.'",
+      "quote_ids": ["govuk-3", "servicensw-3"]
+    },
+    {
+      "id": "gov.freshness", "title": "Show a 'Last updated' date on key pages",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page"], "pattern": "(last updated|last published|page details|updated on|reviewed)\\W+.{0,20}\\d{4}" },
+      "applies_to": "all", "exemplar_pass": ["canada", "servicensw", "govsg"], "level": "differentiator", "owner": "coach",
+      "target": "freshness", "action": "add", "effort": "hours",
+      "template": "Add a 'Last updated' date at the bottom of key pages so people can trust the information is current.",
+      "quote_ids": ["govsg-4"]
+    },
+    {
+      "id": "gov.feedback", "title": "Ask 'Was this page useful?' at the bottom",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page", "links"], "pattern": "is this page useful|did you find|was this (page )?helpful|report a problem" },
+      "applies_to": "all", "exemplar_pass": ["govuk", "servicensw"], "level": "differentiator", "owner": "coach",
+      "target": "call_to_action", "action": "add", "effort": "hours",
+      "template": "Add a one-line 'Was this page useful? Yes / No' at the bottom. It costs little and shows you what is confusing people.",
+      "quote_ids": []
+    },
+    {
+      "id": "gov.official_trust", "title": "Make it obvious who runs the site and how to reach you",
+      "shared": null, "detect": { "kind": "regex", "scope": ["page", "links"], "pattern": "official (website|government)|here'?s how you know|how to identify|\\bfrom:|\\bcontact\\b" },
+      "applies_to": "all", "exemplar_pass": ["govuk", "usagov", "canada", "govsg"], "level": "pattern", "owner": "coach",
+      "target": "contact_details", "action": "add", "effort": "hours",
+      "template": "Make it obvious who runs this site and how to reach you. Add your organisation name and a 'Contact us' link in the footer.",
+      "quote_ids": ["usagov-2", "govsg-1"]
+    },
+    {
+      "id": "gov.type_restraint", "title": "Use one readable typeface, two at most",
+      "shared": { "id": "font_families", "params": { "max": 2 } }, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["govuk", "usagov", "canada", "servicensw"], "level": "pattern", "owner": "coach",
+      "target": "typeface", "action": "change", "effort": "half-day",
+      "template": "Your site uses {n} fonts ({fonts}). Use one readable font and dark text on white, as the most trusted public sites do.",
+      "quote_ids": []
+    },
+    {
+      "id": "gov.skip_link", "title": "Add a 'Skip to main content' link",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["govuk", "usagov", "canada", "govsg"], "level": "pattern", "owner": "access",
+      "target": "landmarks", "action": "add", "effort": "hours",
+      "template": "Add a skip link as the first item on the page.",
+      "quote_ids": []
+    },
+    {
+      "id": "gov.no_hype", "title": "Drop marketing words from headings",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["govuk", "usagov", "canada", "servicensw", "govsg"], "level": "pattern", "owner": "text-slop",
+      "target": "stock_phrases", "action": "remove", "effort": "hours",
+      "template": "Say plainly what you do.",
+      "quote_ids": []
+    },
+    {
+      "id": "gov.no_carousel", "title": "Replace a rotating banner with one heading and your top tasks",
+      "shared": null, "detect": null,
+      "applies_to": "all", "exemplar_pass": ["govuk", "usagov", "canada", "servicensw", "govsg"], "level": "pattern", "owner": "design-slop",
+      "target": "motion", "action": "remove", "effort": "half-day",
+      "template": "Replace the rotating banner with one clear heading.",
+      "quote_ids": []
+    }
+  ],
+  "quotes": [
+    { "id": "govuk-1", "exemplar": "govuk", "url": "https://www.gov.uk/", "text": "The best place to find government services and information", "context": "H1", "verified": "2026-11-16", "expires": null },
+    { "id": "govuk-2", "exemplar": "govuk", "url": "https://www.gov.uk/apply-renew-passport", "text": "Use this service to apply for, renew, replace or update your passport and pay for it online.", "context": "summary line under the H1", "verified": "2026-11-16", "expires": null },
+    { "id": "govuk-3", "exemplar": "govuk", "url": "https://www.gov.uk/apply-renew-passport", "text": "It’s £13.50 cheaper to apply for a passport online than by post.", "context": "exact fee fact", "verified": "2026-11-16", "expires": null },
+    { "id": "govuk-4", "exemplar": "govuk", "url": "https://www.gov.uk/apply-renew-passport", "text": "Do not book travel until you have a valid passport - your new passport will not have the same number as your old one.", "context": "direct warning", "verified": "2026-11-16", "expires": null },
+    { "id": "usagov-1", "exemplar": "usagov", "url": "https://www.usa.gov/", "text": "USA.gov helps you locate and understand government benefits, programs, and information.", "context": "summary line", "verified": "2026-11-16", "expires": null },
+    { "id": "usagov-2", "exemplar": "usagov", "url": "https://www.usa.gov/", "text": "A .gov website belongs to an official government organization in the United States.", "context": "official-site banner", "verified": "2026-11-16", "expires": null },
+    { "id": "usagov-3", "exemplar": "usagov", "url": "https://www.usa.gov/", "text": "Discover government benefits that you may be eligible for and learn how to apply.", "context": "task link strap", "verified": "2026-11-16", "expires": null },
+    { "id": "usagov-4", "exemplar": "usagov", "url": "https://www.usa.gov/passport", "text": "If your passport is lost or stolen you must report it to the State Department right away.", "context": "direct warning", "verified": "2026-11-16", "expires": null },
+    { "id": "canada-1", "exemplar": "canada", "url": "https://www.canada.ca/en/services/benefits/ei.html", "text": "Apply if you have lost your job through no fault of your own.", "context": "eligibility written as a condition", "verified": "2026-11-16", "expires": null },
+    { "id": "canada-2", "exemplar": "canada", "url": "https://www.canada.ca/en/services/benefits/ei.html", "text": "Apply if you’re unable to work due to illness, injury or quarantine.", "context": "eligibility written as a condition", "verified": "2026-11-16", "expires": null },
+    { "id": "canada-3", "exemplar": "canada", "url": "https://www.canada.ca/en.html", "text": "Find a job, training, hiring programs, work permits, Social Insurance Number (SIN)", "context": "topic strap", "verified": "2026-11-16", "expires": null },
+    { "id": "canada-4", "exemplar": "canada", "url": "https://www.canada.ca/en.html", "text": "Get quick, easy access to all Government of Canada services and information.", "context": "meta description", "verified": "2026-11-16", "expires": null },
+    { "id": "servicensw-1", "exemplar": "servicensw", "url": "https://www.service.nsw.gov.au/", "text": "Toll cap has changed to $50 a week. Toll administration fees have been scrapped.", "context": "fee change in plain copy", "verified": "2026-11-16", "expires": "2027-06-30" },
+    { "id": "servicensw-2", "exemplar": "servicensw", "url": "https://www.service.nsw.gov.au/", "text": "Pay one fee, do the test as many times as you need.", "context": "plain fee rule", "verified": "2026-11-16", "expires": null },
+    { "id": "servicensw-3", "exemplar": "servicensw", "url": "https://www.service.nsw.gov.au/", "text": "For new licences, regulated fees are: $7 for 3 days, $14 for 1 month, $35 for 1 year and $85 for 3 years.", "context": "full fee table in a sentence", "verified": "2026-11-16", "expires": "2027-06-30" },
+    { "id": "servicensw-4", "exemplar": "servicensw", "url": "https://www.service.nsw.gov.au/", "text": "Welcome to Service NSW", "context": "H1, the one weak spot in an exemplar", "verified": "2026-11-16", "expires": null },
+    { "id": "govsg-1", "exemplar": "govsg", "url": "https://www.gov.sg/", "text": "Government officials will never ask you to transfer money or disclose bank log-in details over a phone call.", "context": "anti-scam trust banner", "verified": "2026-11-16", "expires": null },
+    { "id": "govsg-2", "exemplar": "govsg", "url": "https://www.gov.sg/", "text": "Call the 24/7 ScamShield Helpline at 1799 if you are unsure if something is a scam.", "context": "contact fact", "verified": "2026-11-16", "expires": null },
+    { "id": "govsg-3", "exemplar": "govsg", "url": "https://www.gov.sg/explainers", "text": "Singapore has not decided to adopt nuclear energy; it is currently studying the option through the Integrated Nuclear Infrastructure Review (INIR).", "context": "explainer with acronym expanded", "verified": "2026-11-16", "expires": null },
+    { "id": "govsg-4", "exemplar": "govsg", "url": "https://www.gov.sg/", "text": "last updated on 9 November 2026", "context": "footer date stamp", "verified": "2026-11-16", "expires": null }
+  ],
+  "excluded": ["my.gov.au and life.gov.sg: client-rendered shells, no content", "NHS.uk: fetched, not analysed"]
+}
