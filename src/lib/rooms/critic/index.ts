@@ -118,6 +118,7 @@ export const critic: CriticStage = {
       facts,
       schema: CriticAnswer,
       maxTokens: Math.min(2400, 400 + 260 * conflicts.length),
+      tier: "main",
     });
     if (!r.ok) return base;
     const known = new Set(facts.map((f) => f.id));

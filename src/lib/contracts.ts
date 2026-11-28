@@ -582,6 +582,8 @@ export interface LlmJsonRequest<T> {
   schema: ZodType<T>;
   // Default 800.
   maxTokens?: number;
+  // "main" uses LITELLM_MODEL; otherwise LITELLM_MODEL_FAST when set.
+  tier?: "main";
   // Optional data:image URI (the PSI screenshot). If the model rejects images, the one retry is
   // sent as text only.
   image?: string;

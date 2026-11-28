@@ -254,8 +254,11 @@ const TEXT = {
 };
 
 async function callJson<T>(req: LlmJsonRequest<T>, label: string, state: RunState): Promise<LlmResult<T>> {
-  const cfg = llmConfig();
-  if (!cfg) return { ok: false, reason: "unavailable", detail: TEXT.unconfigured };
+  const base = llmConfig();
+  if (!base) return { ok: false, reason: "unavailable", detail: TEXT.unconfigured };
+  // Rooms use the cheaper model when one is set; the critic and chair ask for the main one.
+  const fast = process.env.LITELLM_MODEL_FAST?.trim();
+  const cfg = req.tier === "main" || !fast ? base : { ...base, model: fast };
   if (state.budgetExceeded) return { ok: false, reason: "budget_exceeded", detail: TEXT.budget };
   const user = buildUserMessage(req);
   let messages: Message[] = [

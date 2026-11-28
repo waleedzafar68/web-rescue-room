@@ -146,7 +146,32 @@ export async function takeAiRun(): Promise<boolean> {
 
 const BUDGET_KEY = "wrr:flag:budget";
 
+// Stop the AI path this many dollars before the gateway's hard cap, so no run is cut off midway.
+const SPEND_RESERVE_USD = 1;
+const SPEND_CHECK_TTL_MS = 5 * 60_000;
+let spendCheck: { at: number; low: boolean } | null = null;
+
+// Reads live spend from LiteLLM's /key/info. Unknown spend (no key, gateway down) does not block.
+async function spendNearCap(): Promise<boolean> {
+  if (spendCheck && Date.now() - spendCheck.at < SPEND_CHECK_TTL_MS) return spendCheck.low;
+  const base = process.env.LITELLM_BASE_URL?.trim().replace(/\/+$/, "").replace(/\/v1$/, "");
+  const key = process.env.LITELLM_API_KEY?.trim();
+  if (!base || !key) return false;
+  let low = false;
+  try {
+    const res = await fetch(`${base}/key/info`, { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(5000) });
+    const j = (await res.json()) as { info?: { spend?: number; max_budget?: number | null } };
+    const { spend, max_budget } = j.info ?? {};
+    low = typeof spend === "number" && typeof max_budget === "number" && spend >= max_budget - SPEND_RESERVE_USD;
+  } catch {
+    /* unknown spend: the gateway's own budget_exceeded flag still applies */
+  }
+  spendCheck = { at: Date.now(), low };
+  return low;
+}
+
 export async function budgetExhausted(): Promise<boolean> {
+  if (await spendNearCap()) return true;
   const r = getRedis();
   if (r) {
     try {

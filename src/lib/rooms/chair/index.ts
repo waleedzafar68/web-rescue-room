@@ -64,6 +64,7 @@ export const chair: ChairStage = {
       task: task(sched, input.rulings, input.siteType.type),
       schema: ChairAnswer,
       maxTokens: 1800,
+      tier: "main",
     });
     if (!r.ok) return codePlanFor(input);
 

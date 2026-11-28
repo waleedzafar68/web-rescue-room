@@ -57,3 +57,23 @@ describe("in-memory fallback (no Upstash configured)", () => {
     expect(await readCache("https://cached.example/")).toMatchObject({ mode: "code-only" });
   });
 });
+
+describe("budgetExhausted spend stop", () => {
+  it("stops the AI path within $1 of the gateway cap, from /key/info", async () => {
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    const env = { ...process.env };
+    process.env.LITELLM_BASE_URL = "https://gateway.example/litellm/v1";
+    process.env.LITELLM_API_KEY = "test-key";
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ info: { spend: 24.2, max_budget: 25 } })));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const { budgetExhausted } = await import("./guard");
+      expect(await budgetExhausted()).toBe(true);
+      expect(fetchMock.mock.calls[0][0]).toBe("https://gateway.example/litellm/key/info");
+    } finally {
+      process.env = env;
+      vi.unstubAllGlobals();
+    }
+  });
+});

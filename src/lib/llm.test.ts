@@ -95,6 +95,16 @@ describe("createLlmClient", () => {
     expect(body.messages[0].content).toContain(STANDING_RULES);
   });
 
+  it("sends rooms to LITELLM_MODEL_FAST and tier main to LITELLM_MODEL", async () => {
+    process.env.LITELLM_MODEL_FAST = "model-fast";
+    const fetchMock = vi.fn().mockImplementation(async () => reply('{"verdict":"yes","quote":"q"}'));
+    vi.stubGlobal("fetch", fetchMock);
+    await createLlmClient().forRoom("scout").json({ system: "s", task: "t", schema });
+    await createLlmClient().forRoom("chair").json({ system: "s", task: "t", schema, tier: "main" });
+    const models = fetchMock.mock.calls.map((c) => JSON.parse(c[1].body).model);
+    expect(models).toEqual(["model-fast", "model-a"]);
+  });
+
   it("retries once with the validation error, then gives up", async () => {
     const fetchMock = vi
       .fn()
