@@ -250,8 +250,8 @@ describe("text-slop room, LLM path", () => {
           { id: "p2", fitsAny: "yes", quote: "a healthy smile is the foundation of confidence" },
           { id: "p3", fitsAny: "yes", quote: "modern techniques with a personal approach" },
           { id: "p4", fitsAny: "yes", quote: "achieve the smile you have always wanted" },
-          { id: "p5", fitsAny: "no", quote: "Dr Amira Patel opened Northgate Dental" },
-          { id: "p6", fitsAny: "no", quote: "costs £45" },
+          { id: "p5", fitsAny: "no", quote: "Dr Amira Patel opened Northgate Dental", specifics: ["Dr Amira Patel", "Northgate Dental"] },
+          { id: "p6", fitsAny: "no", quote: "costs £45", specifics: ["£45"] },
         ],
         claims: [{ id: "c1", supported: "no", quote: "Trusted by 10,000+ happy patients" }],
         score: 12, // ignored: the model never sets the score
@@ -266,6 +266,37 @@ describe("text-slop room, LLM path", () => {
     expect(finding(result, "unsupported_claims")).toMatchObject({ kind: "issue", severity: "high" });
     const d = result.working!.lines.find((l) => l.check.includes("(D)"))!;
     expect(d.points).toBe(1);
+  });
+
+  it("counts a 'specific' verdict only when its specifics are copied from the paragraph", async () => {
+    const llm = fakeLlm(() => ({
+      paragraphs: [
+        { id: "p1", fitsAny: "no", quote: "committed to providing exceptional care", specifics: [] },
+        { id: "p2", fitsAny: "no", quote: "a healthy smile is the foundation of confidence", specifics: ["Leeds"] },
+        { id: "p3", fitsAny: "no", quote: "modern techniques with a personal approach" },
+        { id: "p4", fitsAny: "no", quote: "Dr Amira Patel opened Northgate Dental", specifics: ["Dr Amira Patel"] },
+      ],
+      claims: [],
+    }));
+    const { result } = await run(page(paras([GENERIC[0], GENERIC[1], GENERIC[2], SPECIFIC[0]])), { llm });
+    // Three unshown "no" verdicts are set aside, not flipped: one verdict left, so the code proxy decides.
+    expect(finding(result, "swap_test")).toMatchObject({ title: "3 of 4 sampled paragraphs name no number, place or name", confidence: "hypothesis" });
+    // The code fact's positions reach the model as positions only, never as page text in the task.
+    expect(llm.calls[0].task).toMatch(/Code found no number, place or name in p1/);
+  });
+
+  it("keeps 'specific' verdicts that list more than three specifics", async () => {
+    const llm = fakeLlm(() => ({
+      paragraphs: SPECIFIC.slice(0, 4).map((p, i) => {
+        const words = p.split(" ");
+        return { id: `p${i + 1}`, fitsAny: "no", quote: words.slice(0, 5).join(" "), specifics: words.slice(0, 4) };
+      }),
+      claims: [],
+    }));
+    const { result } = await run(page(paras(SPECIFIC.slice(0, 4))), { llm });
+    expect(result.usedLlm).toBe(true);
+    expect(finding(result, "swap_test")).toBeUndefined();
+    expect(finding(result, "specific_copy")?.title).toBe("4 of 4 sampled paragraphs name something specific");
   });
 
   it("drops invented quotes and falls back to the code proxy", async () => {
@@ -370,6 +401,22 @@ describe("text-slop room, fetched evidence", () => {
     expect(result.score).toBeLessThanOrEqual(79);
   });
 
+  it("rates one shared call-to-action paragraph on otherwise different pages as minor", async () => {
+    const CTA = "Ready to start your project with us? Call the office on weekdays between nine and five, or send us a message through the contact page, and one of our team will come back to you within a working day with a clear plan and price.";
+    const topic = (body: string) => page(`<h1>Page</h1>` + paras([body, CTA]));
+    const files: Record<string, FakeFile> = {
+      "https://northgate.example/sitemap.xml": { body: `<urlset>${["roofs", "gutters", "chimneys"].map((t) => `<url><loc>https://northgate.example/services/${t}</loc></url>`).join("")}</urlset>` },
+      "https://northgate.example/services/roofs": { headers: { "content-type": "text/html" }, body: topic("Slate and tile roofs repaired after storms, with scaffolding booked the same week and photos of every finished job sent to you before we invoice anything at all.") },
+      "https://northgate.example/services/gutters": { headers: { "content-type": "text/html" }, body: topic("Gutters cleared with a vacuum pole from the ground, downpipes flushed and cracked joints resealed, so rainwater stops running down the front wall of the house.") },
+      "https://northgate.example/services/chimneys": { headers: { "content-type": "text/html" }, body: topic("Chimney stacks repointed, flashing replaced in lead and pots capped when the fireplace below is no longer used, all checked from a cherry picker first.") },
+    };
+    const { f, result } = await run(page(paras(SPECIFIC)), { files });
+    expect(f["tslop.repeated_paragraphs"].value).toBe(1);
+    const x = finding(result, "near_duplicate_pages")!;
+    expect(x).toMatchObject({ severity: "low", impact: "low", effort: "hours" });
+    expect(x.title).toBe("The same long paragraph repeats word for word on 3 or more of the pages sampled");
+  });
+
   it("skips job listings, legal terms and numeric-id pages when sampling the sitemap", async () => {
     const files: Record<string, FakeFile> = {
       "https://northgate.example/sitemap.xml": {
@@ -379,6 +426,40 @@ describe("text-slop room, fetched evidence", () => {
     const { f, result } = await run(page(paras(SPECIFIC)), { files });
     expect(f["tslop.sitemap_page_count"].value).toBe(0);
     expect(result.working?.lines.find((l) => l.check.includes("(G)"))?.result).toBe("not-measured");
+  });
+
+  it("does not call one page behind several sitemap addresses near-duplicate pages", async () => {
+    const wall = { headers: { "content-type": "text/html" }, body: page("<h1>Sign in</h1>" + paras(["Sign in to manage your bookings, see your invoices and change your details. If you have forgotten your password, ask for a reset link and we will email it to you within a few minutes."])) };
+    const sitemap = (paths: string[]) => ({ body: `<urlset>${paths.map((x) => `<url><loc>https://northgate.example/${x}</loc></url>`).join("")}</urlset>` });
+    const app = await run(page(paras(SPECIFIC)), {
+      files: {
+        "https://northgate.example/sitemap.xml": sitemap(["dashboard/branches/_components/BranchCard", "dashboard/branches/_components/StaffCard"]),
+        "https://northgate.example/dashboard/branches/_components/BranchCard": wall,
+        "https://northgate.example/dashboard/branches/_components/StaffCard": wall,
+      },
+    });
+    expect(app.f["tslop.sitemap_page_count"].value).toBe(0);
+    expect(finding(app.result, "near_duplicate_pages")).toBeUndefined();
+    const same = await run(page(paras(SPECIFIC)), {
+      files: { "https://northgate.example/sitemap.xml": sitemap(["branches/leeds", "branches/york"]), "https://northgate.example/branches/leeds": wall, "https://northgate.example/branches/york": wall },
+    });
+    contractHolds(same.facts, same.result);
+    expect(same.f["tslop.pages_same_text"].value).toBe(1);
+    expect(same.f["tslop.pages_sampled"].value).toHaveLength(1);
+    expect(finding(same.result, "near_duplicate_pages")).toBeUndefined();
+    expect(same.result.working?.lines.find((l) => l.check.includes("(G)"))).toMatchObject({ result: "not-measured", points: 0, check: "Near-duplicate sitemap pages (G): the sampled addresses returned the same page" });
+  });
+
+  it("still compares templated pages whose names sit only in the title and the header headline", async () => {
+    const copy = ["We are committed to providing exceptional care in a comfortable environment where every patient feels valued and heard from the moment they arrive at our friendly practice.", "Our team believes that a healthy smile is the foundation of confidence, and we work hard to make every visit as pleasant and relaxing as possible for you and your family."];
+    const town = (t: string) => ({ headers: { "content-type": "text/html" }, body: `<!doctype html><html lang="en"><head><title>Dentist in ${t} | Northgate Dental</title></head><body><header><nav><a href="/">Home</a></nav><h1>Dentist in ${t}</h1></header><main>${paras(copy)}</main></body></html>` });
+    const sitemap = { body: `<urlset>${["leeds", "york", "hull"].map((x) => `<url><loc>https://northgate.example/areas/${x}</loc></url>`).join("")}</urlset>` };
+    const { f, result } = await run(page(paras(SPECIFIC)), {
+      files: { "https://northgate.example/sitemap.xml": sitemap, "https://northgate.example/areas/leeds": town("Leeds"), "https://northgate.example/areas/york": town("York"), "https://northgate.example/areas/hull": town("Hull") },
+    });
+    expect(f["tslop.pages_same_text"].value).toBe(0);
+    expect(f["tslop.pages_sampled"].value).toHaveLength(3);
+    expect(finding(result, "near_duplicate_pages")).toMatchObject({ severity: "high" });
   });
 
   it("reports a missing sitemap as not measured, not as clean", async () => {

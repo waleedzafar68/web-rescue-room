@@ -303,7 +303,7 @@ async function callJson<T>(req: LlmJsonRequest<T>, label: string, state: RunStat
       case "ok": {
         const parsed = parseJsonLoose(out.content);
         const checked = parsed.ok ? req.schema.safeParse(parsed.value) : null;
-        if (checked?.success) return { ok: true, data: checked.data };
+        if (checked?.success) return { ok: true, data: checked.data, ...(messages.some((m) => Array.isArray(m.content)) ? { imageSent: true as const } : {}) };
         if (usedRetry) return { ok: false, reason: "invalid_output", detail: TEXT.invalid };
         usedRetry = true;
         const problem = !parsed.ok ? parsed.error : checked ? formatIssues(checked.error) : "invalid reply";

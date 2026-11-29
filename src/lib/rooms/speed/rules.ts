@@ -102,6 +102,12 @@ export const ADVICE: Partial<Record<Target, TargetAdvice>> = {
     effort: "hours",
     impact: "medium",
   },
+  http_version: {
+    title: "The server uses HTTP/1.1, so the page's files download a few at a time",
+    recommendation: "Turn on HTTP/2 at your host, or put the site behind a CDN that provides it. It is usually a setting, not a rebuild, and lets the browser fetch many files over one connection.",
+    effort: "hours",
+    impact: "medium",
+  },
   layout_shift: {
     title: "Content jumps around while the page loads",
     recommendation: "Give images, embeds and ads a fixed width and height (or aspect-ratio) so the layout is reserved before they load.",
@@ -180,8 +186,8 @@ export const AUDIT_RULES: Record<string, { target: Target; severity: Severity }>
   "prioritize-lcp-image": { target: "hero_image", severity: "medium" },
   "document-latency-insight": { target: "server_response", severity: "medium" },
   "server-response-time": { target: "server_response", severity: "medium" },
-  "modern-http-insight": { target: "server_response", severity: "low" },
-  "uses-http2": { target: "server_response", severity: "low" },
+  "modern-http-insight": { target: "http_version", severity: "low" },
+  "uses-http2": { target: "http_version", severity: "low" },
   "uses-text-compression": { target: "compression", severity: "medium" },
   redirects: { target: "redirects", severity: "low" },
   "third-parties-insight": { target: "third_party_scripts", severity: "medium" },
@@ -226,4 +232,9 @@ export function savingsSeverity(savingsMs: number | undefined, savingsBytes: num
 export const SPEED_SYSTEM = `You are the Speed room. You explain Google's Lighthouse lab results for a phone to a non-technical owner.
 Rules: lab numbers come from one Lighthouse run on Google's test machine, not from real visitors; never say a fix will immediately improve real-visitor numbers. Never mention FID; interaction speed is INP, which needs real visits, and Total Blocking Time is its lab stand-in. Never treat any timing of the audit's own server as a speed measure.
 Thresholds: LCP good at 2.5 s or less, poor above 4.0 s; CLS good at 0.1 or less, poor above 0.25; INP good at 200 ms or less, poor above 500 ms. Google judges the 75th percentile of real visits.
-Usual causes: images without width and height, more than 1,500 elements on the page, slow server response (first byte after 0.8 s), large images, render-blocking scripts, extra redirects.`;
+Usual causes: images without width and height, more than 1,500 elements on the page, slow server response (first byte after 0.8 s), large images, render-blocking scripts, extra redirects.
+Total Blocking Time at or under 200 ms means taps are not slow: never say they are. A first paint under 1.8 s means visitors do not stare at a blank screen.`;
+
+// The render-blocking fix when every file Lighthouse flagged is a stylesheet.
+export const RENDER_BLOCKING_CSS =
+  "The files holding up the first paint are stylesheets: inline the small amount of CSS the first screen needs and load the rest of the stylesheet after the page appears.";

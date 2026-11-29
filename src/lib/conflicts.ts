@@ -127,7 +127,24 @@ function isMergePair(x: Finding, y: Finding): boolean {
   );
 }
 
+// Targets where "add" and "change" name the same repair (one room adds the missing H1 or alt
+// text, another changes the headings or alt text): one plan row. On broad targets such as
+// body_copy or headline they are different repairs, so they stay apart.
+const ADD_IS_CHANGE = new Set<Target>(["headings", "image_alt"]);
+const sameAction = (x: Finding, y: Finding) =>
+  x.action === y.action || (ADD_IS_CHANGE.has(x.target) && [x.action, y.action].every((a) => a === "add" || a === "change"));
+
 const CONF_UP: Record<Confidence, Confidence> = { hypothesis: "likely", likely: "confirmed", confirmed: "confirmed" };
+
+// html_lang holds two repairs, the lang attribute and the hreflang tags: a finding that rests on
+// hreflang facts stays its own row, so its advice is not lost under the other.
+const onHreflang = (f: Finding) => f.target === "html_lang" && f.factIds.some((id) => id.startsWith("seo.hreflang"));
+
+// Two rooms that ran the same shared check (src/lib/collect/alt.ts) on the same HTML measured once:
+// merged, but confidence is not raised.
+const SHARED_CHECKS: [string, string][] = [["a11y.img_all_empty_alt", "seo.images_all_empty_alt"]];
+const oneMeasurement = (x: Finding, y: Finding) =>
+  SHARED_CHECKS.some(([a, b]) => (x.factIds.includes(a) && y.factIds.includes(b)) || (x.factIds.includes(b) && y.factIds.includes(a)));
 
 export interface PrepassResult {
   findings: Finding[];
@@ -136,8 +153,10 @@ export interface PrepassResult {
 }
 
 // Drop findings with no evidence the audit recorded, strip unknown fact ids, and merge findings
-// from different rooms that share a target and action (or are a known merge pair): the merged
-// item keeps the stronger severity, the union of rooms, facts and quotes, and raised confidence.
+// from different rooms that share a target and action (add and change count as one on
+// ADD_IS_CHANGE targets; hreflang findings stay apart, see onHreflang) or are a known merge pair: the merged
+// item keeps the stronger severity, the union of rooms, facts and quotes, and raised confidence
+// (not for one shared check run by two rooms, see SHARED_CHECKS).
 export function prepass(findings: Finding[], factIds: Set<string>): PrepassResult {
   const dropped: DroppedFinding[] = [];
   const kept: Finding[] = [];
@@ -155,7 +174,8 @@ export function prepass(findings: Finding[], factIds: Set<string>): PrepassResul
         g.status === f.status &&
         (g.kind === "advisory") === (f.kind === "advisory") &&
         !(g.mergedFrom ?? [g.room]).includes(f.room) &&
-        (g.action === f.action || isMergePair(g, f)) &&
+        onHreflang(g) === onHreflang(f) &&
+        (sameAction(g, f) || isMergePair(g, f)) &&
         !tableEntry(g, f),
     );
     if (twinIndex < 0) {
@@ -168,7 +188,7 @@ export function prepass(findings: Finding[], factIds: Set<string>): PrepassResul
       ...base,
       factIds: [...new Set([...base.factIds, ...other.factIds])],
       evidence: [...new Set([...(base.evidence ?? []), ...(other.evidence ?? [])])].slice(0, 3),
-      confidence: CONF_UP[base.confidence],
+      confidence: oneMeasurement(base, other) ? base.confidence : CONF_UP[base.confidence],
       mergedFrom: [...new Set([...(g.mergedFrom ?? [g.room]), f.room])],
     };
     merged++;

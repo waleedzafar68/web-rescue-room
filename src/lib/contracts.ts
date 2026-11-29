@@ -142,6 +142,7 @@ export const TARGETS = {
   server_response: "Server response time",
   caching: "Cache headers on static files",
   compression: "Text compression (gzip, brotli)",
+  http_version: "The HTTP version the server speaks (HTTP/1.1, HTTP/2, HTTP/3)",
   layout_shift: "Layout shift while the page loads",
   dom_size: "Number of elements on the page",
   console_errors: "Browser console errors and deprecated browser APIs",
@@ -591,7 +592,9 @@ export interface LlmJsonRequest<T> {
 
 // Never throws. detail is plain language and safe to show; raw gateway messages never appear.
 export type LlmResult<T> =
-  | { ok: true; data: T }
+  // imageSent: the request that answered carried req.image. Without it the model saw no image
+  // (rejected and retried as text), so nothing it says about the image may be used.
+  | { ok: true; data: T; imageSent?: true }
   | {
       ok: false;
       // unavailable: no key configured, budget flag set, or this room already used its call.

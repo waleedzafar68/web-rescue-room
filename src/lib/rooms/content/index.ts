@@ -9,7 +9,8 @@ import { z } from "zod";
 import type { Fact, FactValue, Finding, LlmClient, Room, RoomResult, ScoreLine, SiteTypeGuess } from "@/lib/contracts";
 import { isVerbatim } from "@/lib/llm";
 import { finalScore } from "@/lib/score";
-import { ADDRESSES_AGENTS, shareIn, wordCount } from "../relevance/terms";
+import { ADDRESSES_AGENTS, LINK_LIKE, shareIn, wordCount } from "../relevance/terms";
+import { lcpSnippet } from "../speed";
 import { CHECKLIST_METHOD, QUESTIONS, scoreChecklist, type Answer, type Judged, type QuestionId } from "./checklist";
 import {
   byline,
@@ -20,7 +21,13 @@ import {
   extractMain,
   firstHandTerms,
   jsShellSignals,
+  emptyStateLine,
+  englishShare,
+  IMAGE_NOT_IN_HTML,
+  letterOpening,
   looksEnglish,
+  mainImageInHtml,
+  PARTIAL_HTML,
   pageDate,
   readability,
   readingBand,
@@ -52,6 +59,10 @@ export const room: Room = {
     const links = trustLinks($);
     const title = $("title").first().text().replace(/\s+/g, " ").trim();
     const linkFact = (k: keyof typeof links, label: string) => fact(`content.link_${k}`, links[k] !== null, label, "html", links[k]);
+    const letter = letterOpening(ctx.html);
+    const empty = emptyStateLine(main.text);
+    const psi = await ctx.psi;
+    const snippet = psi.ok ? lcpSnippet(psi) : null;
 
     return [
       fact("content.extraction_method", main.method, "How the main text was extracted", "derived"),
@@ -86,6 +97,13 @@ export const room: Room = {
       fact("content.external_citations", externalCitations(main.contentHtml, ctx.finalUrl), "Other websites linked from the main text", "derived"),
       // Against the whole visible page text: Defuddle drops a headline that repeats the title.
       fact("content.title_body_overlap", words >= 30 && title ? shareIn(title, main.pageText) : null, "Share of title words found in the page text", "derived", title),
+      fact("content.letter_opening", letter, "A letter opening part-way down the page", "html", letter?.text),
+      fact("content.main_image_in_html", mainImageInHtml(ctx.html, snippet), "The largest image Google's test browser showed is in the server HTML", "derived", snippet ? /alt="([^"]*)"/i.exec(snippet)?.[1] : null),
+      fact("content.empty_state", empty, "A line of the server HTML that reads as an empty list (\"0 results\", \"Loading\")", "html", empty),
+      // A page with a wrong lang attribute can still be English. Only clearly English text overrules the
+      // attribute: 15% common English words, where 8% is the floor when no attribute says otherwise
+      // (short words such as "on" or "in" lift other languages over 8%).
+      fact("content.text_reads_english", englishShare(main.text) >= 0.15, "Text reads clearly as English by its common words, whatever the lang attribute says", "derived"),
     ];
   },
 
@@ -102,6 +120,10 @@ export const room: Room = {
 
     const jsShell = val("content.js_shell") === true;
     const words = Number(val("content.word_count") ?? 0);
+    // The largest image Google's browser showed is not in the server HTML. With a line that reads as an
+    // empty list as well, the text is incomplete too and is not judged; otherwise only a note.
+    const imageMissing = val("content.main_image_in_html") === false;
+    const partial = imageMissing && typeof val("content.empty_state") === "string";
     const excerpt = String(val("content.main_text_excerpt") ?? "");
 
     // Code answers to the checklist.
@@ -109,6 +131,11 @@ export const room: Room = {
     const set = (q: QuestionId, answer: Answer | null, ...ids: string[]) => (judged[q] = { answer: jsShell ? null : answer, by: "code", factIds: have(...ids) });
     const tier = (n: number, yes: number, partly: number, otherwise: Answer | null) => (n >= yes ? "yes" : n >= partly ? "partly" : otherwise);
     const contactOk = val("content.link_contact") === true || list("content.contact_details").length > 0;
+    // The Contact, About, Privacy and Terms link checks match English words only. Another language
+    // needs the text test too: an English page with a wrong lang attribute is still English.
+    const lang = val("content.lang");
+    const otherLanguage =
+      val("content.is_english") === false && val("content.text_reads_english") !== true && ((typeof lang === "string" && !/^en\b/i.test(lang)) || words >= 100);
     const who = [val("content.byline"), val("content.publisher"), val("content.copyright_owner"), val("content.link_about") || null, val("content.link_team") || null].filter(Boolean).length;
     const rate = val("content.misspelling_rate") as number | null;
     const overlap = val("content.title_body_overlap") as number | null;
@@ -117,30 +144,48 @@ export const room: Room = {
     set("Q2", null, "content.main_text_excerpt");
     set("Q3", null, "content.main_text_excerpt", "content.word_count");
     set("Q4", tier(list("content.credential_terms").length, 2, 1, null), "content.credential_terms");
-    set("Q5", tier(who, 2, 1, "no"), "content.byline", "content.publisher", "content.copyright_owner", "content.link_about", "content.link_team");
+    set("Q5", otherLanguage && who < 2 ? null : tier(who, 2, 1, "no"), "content.byline", "content.publisher", "content.copyright_owner", "content.link_about", "content.link_team");
     set("Q6", tier(Number(val("content.external_citations") ?? 0), 3, 1, null), "content.external_citations");
-    set("Q7", tier([contactOk, val("content.link_privacy") === true, val("content.link_terms") === true].filter(Boolean).length, 3, 1, "no"), "content.link_contact", "content.contact_details", "content.link_privacy", "content.link_terms");
+    const found = [contactOk, val("content.link_privacy") === true, val("content.link_terms") === true].filter(Boolean).length;
+    set("Q7", otherLanguage && found < 3 ? null : tier(found, 3, 1, "no"), "content.link_contact", "content.contact_details", "content.link_privacy", "content.link_terms");
     set("Q8", rate === null ? null : rate <= 0.005 ? "yes" : rate <= 0.015 ? "partly" : "no", "content.misspelling_rate", "content.misspelled_words", "content.spelling_suggestions", "content.spelling_status");
     set("Q9", null, "content.main_text_excerpt");
     set("Q10", overlap === null ? null : overlap >= 0.5 ? "yes" : overlap >= 0.25 ? "partly" : "no", "content.title_body_overlap");
 
     // One optional LLM call for the questions code cannot settle.
     let usedLlm = false;
-    let llmDetail = llm
-      ? "The page has too little readable text for a fair AI reading, so questions only a reader can judge were not answered."
-      : "No AI model was available, so questions only a reader can judge were not answered.";
-    if (llm && !jsShell && words >= 50) {
+    const gapsSaid = new Map<QuestionId, string>(); // the model's plain sentence on what is missing
+    // Too little text is the page's limit, not the model's: it is reported as low coverage.
+    const thin = !!llm && !jsShell && (words < 50 || partial);
+    let allUnknown = false; // the model answered "unknown" to every question: the page's limit too
+    let llmDetail = partial
+      ? PARTIAL_HTML
+      : thin
+        ? "The page has too little readable text for a fair AI reading, so questions only a reader can judge were not answered."
+        : "No AI model was available, so questions only a reader can judge were not answered.";
+    if (imageMissing) notes.push(partial ? PARTIAL_HTML : IMAGE_NOT_IN_HTML);
+    if (otherLanguage)
+      notes.push("This page is not in English, so the checks that look for Contact, About, Privacy and Terms links by their English names could not run. Links that were found still count.");
+    if (llm && !jsShell && !partial && words >= 50) {
       const r = await askLlm(llm, facts, excerpt, siteType);
       if (r.ok) {
+        const asked = r.data.answers.filter((a) => QUESTIONS.find((x) => x.id === a.q)?.llm);
+        allUnknown = asked.length > 0 && asked.every((a) => a.verdict === "unknown");
         for (const a of r.data.answers) {
           const q = QUESTIONS.find((x) => x.id === a.q);
           const quote = a.quote.trim();
           const quoteOk = quote !== "" && isVerbatim(quote, excerpt) && !ADDRESSES_AGENTS.test(quote);
-          if (!q?.llm || (a.verdict !== "no" && !quoteOk)) continue;
+          const missing = a.missing.trim();
+          // "unknown" leaves the question unanswered; a "no" must show the gap (a quote) or name it.
+          if (!q?.llm || a.verdict === "unknown" || (a.verdict !== "no" && !quoteOk) || (a.verdict === "no" && !quoteOk && !missing)) continue;
           judged[q.id] = { answer: a.verdict, by: "llm", factIds: have("content.main_text_excerpt", ...a.factIds), quote: quoteOk ? quote : undefined };
+          if (missing && a.verdict !== "yes" && !ADDRESSES_AGENTS.test(missing) && !LINK_LIKE.test(missing)) gapsSaid.set(q.id, missing);
           usedLlm = true;
         }
-        if (!usedLlm) llmDetail = "The AI answers quoted text that is not on the page, so they were set aside.";
+        if (!usedLlm)
+          llmDetail = allUnknown
+            ? "The AI could not tell from this page's text, so questions only a reader can judge were not answered."
+            : "The AI answers quoted text that is not on the page, so they were set aside.";
       } else llmDetail = r.detail;
     }
 
@@ -189,7 +234,14 @@ export const room: Room = {
         action: "keep",
         effort: "hours",
         impact: "low",
-        recommendation: "Keep the About page and names visible.",
+        // Only the signals the page shows: a missing team page is not "names visible".
+        recommendation: `Keep ${joinAnd(
+          [
+            val("content.byline") || val("content.publisher") || val("content.copyright_owner") ? "the business or author name" : "",
+            val("content.link_about") ? "the About link" : "",
+            val("content.link_team") ? "the team page link" : "",
+          ].filter(Boolean),
+        )} visible.`,
       });
     if (!jsShell && type === "publisher-media-blog" && val("content.is_home_page") === false && !val("content.byline"))
       add({
@@ -205,7 +257,7 @@ export const room: Room = {
         impact: "medium",
         recommendation: "Show the author's name, a one-line bio and the publish date on every article.",
       });
-    if (!jsShell && !contactOk)
+    if (!jsShell && !contactOk && !otherLanguage)
       add({
         id: "content.contact_missing",
         kind: "issue",
@@ -231,10 +283,10 @@ export const room: Room = {
         action: "keep",
         effort: "hours",
         impact: "low",
-        recommendation: "Keep the phone or email visible on every page.",
+        recommendation: `Keep the ${joinAnd(list("content.contact_details").map((d) => d.replace(/ link$/, "")))} visible on every page.`,
       });
     const missingPolicies = [val("content.link_privacy") !== true && "privacy policy", val("content.link_terms") !== true && "terms"].filter(Boolean);
-    if (!jsShell && missingPolicies.length)
+    if (!jsShell && missingPolicies.length && !otherLanguage)
       add({
         id: "content.policies_missing",
         kind: "issue",
@@ -279,7 +331,8 @@ export const room: Room = {
         action: "add",
         effort: "multi-day",
         impact: "high",
-        recommendation: `Add what only you can say: real examples, numbers, photos and named people. Google's questions answered "no": ${gaps.map((q) => QUESTIONS.find((x) => x.id === q)!.text).join(" ")}`,
+        recommendation: `Add what only you can say: real examples, numbers, photos and named people.${gaps.some((q) => gapsSaid.has(q)) ? ` Missing here: ${gaps.flatMap((q) => (gapsSaid.has(q) ? [cut(gapsSaid.get(q)!, 160)] : [])).join(" ")}` : ""}`,
+        evidence: gaps.flatMap((q) => (j[q].quote ? [cut(j[q].quote!, 200)] : [])).slice(0, 3),
       });
     else if (j.Q2.answer === "yes" && j.Q3.answer === "yes")
       add({
@@ -326,12 +379,35 @@ export const room: Room = {
         action: "change",
         effort: "half-day",
         impact: "medium",
-        recommendation: `Shorten sentences to 15 to 20 words (now ${val("content.avg_sentence_words")} on average) and use everyday words; aim for a Flesch score of 60 to 70.`,
+        // Short sentences already: the difficulty is the words, so "shorten" would be backwards.
+        recommendation:
+          Number(val("content.avg_sentence_words") ?? 0) > 20
+            ? `Shorten sentences to 15 to 20 words (now ${val("content.avg_sentence_words")} on average) and use everyday words.`
+            : `Your sentences are already short (${val("content.avg_sentence_words")} words on average), so the difficulty comes from long or specialist words: swap them for everyday ones where you can, such as "use" for "utilise".`,
+      });
+
+    // A letter part-way down the home page: a second beginning after the offer has been made. Whether
+    // it breaks the flow is a reading, not a measurement: an advisory, never scored.
+    const letter = val("content.letter_opening") as { text: string; at: number } | null | undefined;
+    if (letter && val("content.is_home_page") === true && !jsShell)
+      add({
+        id: "content.letter_mid_page",
+        kind: "advisory",
+        title: `Part-way down, the page starts again as a letter ("${cut(letter.text, 40)}")`,
+        severity: "low",
+        confidence: "hypothesis",
+        factIds: ["content.letter_opening", "content.is_home_page"],
+        target: "page_layout",
+        action: "change",
+        effort: "hours",
+        impact: "low",
+        recommendation: `About ${Math.round(letter.at * 100)}% of the way down, after the offer has been made, the page opens again with "${letter.text}". A letter here breaks the flow: a visitor who has scrolled this far meets a second beginning. Consider moving the letter to its own page, such as About, or folding its points into the sections above. This is an untested reading of the page's flow, not a visitor test.`,
+        evidence: [cut(letter.text, 200)],
       });
 
     // Word floor by page type (claude-seo quality gates, MIT): advisory only.
     const floor = val("content.is_home_page") === true ? 500 : type === "publisher-media-blog" ? 1500 : type === "ecommerce-retail" ? 400 : 600;
-    if (!jsShell && words < floor)
+    if (!jsShell && !partial && words < floor)
       add({
         id: "content.below_word_floor",
         kind: "advisory",
@@ -388,7 +464,7 @@ export const room: Room = {
         ? { reason: "low_coverage", detail: "The server HTML has almost no text, so the content could not be judged." }
         : usedLlm
           ? undefined
-          : { reason: "llm_unavailable", detail: llmDetail },
+          : { reason: thin || partial || (allUnknown && !usedLlm) ? "low_coverage" : "llm_unavailable", detail: llmDetail },
       usedLlm,
     };
   },
@@ -399,8 +475,9 @@ const ContentAnswers = z.object({
     .array(
       z.object({
         q: z.string(),
-        verdict: z.enum(["yes", "partly", "no"]),
+        verdict: z.enum(["yes", "partly", "no", "unknown"]),
         quote: z.string().default(""),
+        missing: z.string().default(""), // cut to 160 where used, so a long sentence does not void the answer
         factIds: z.array(z.string()).default([]),
       }),
     )
@@ -412,13 +489,15 @@ function askLlm(llm: LlmClient, facts: Fact[], excerpt: string, siteType: SiteTy
   return llm.json({
     system: `You are the Content room. Answer Google's helpful-content self-assessment questions about one page, each with yes, partly or no.
 The site type is "${siteType?.type ?? "other"}"; judge depth relative to what that kind of page needs, never by word count alone.
-For yes or partly, quote the exact words from the page that show it. For no, quote the closest passage if one exists, otherwise leave the quote empty.
+For yes or partly, quote the exact words from the page that show it. For no or partly, quote the passage that shows the gap and say in "missing" what a reader would expect here and does not get, in one plain sentence about this page. If the excerpt is too short to tell, answer unknown.
 Generic phrasing, no original insight and no author attribution are reasons for no. Never say whether a person or a tool wrote the text.`,
-    task: `Questions:\n${asked.map((q) => `${q.id}: ${q.text}`).join("\n")}\n\nAnswer with {"answers":[{"q":"Q1","verdict":"yes|partly|no","quote":"exact words from the page","factIds":["content.firsthand_terms"]}]}, one entry per question.
-Example: {"answers":[{"q":"Q2","verdict":"partly","quote":"We surveyed 40 local customers","factIds":["content.main_text_excerpt"]}]}`,
+    task: `Questions:\n${asked.map((q) => `${q.id}: ${q.text}`).join("\n")}\n\nAnswer with {"answers":[{"q":"Q1","verdict":"yes|partly|no|unknown","quote":"exact words from the page","missing":"what is missing, or empty","factIds":["content.firsthand_terms"]}]}, one entry per question.
+The example shows the shape only; take every detail from this page. Example: {"answers":[{"q":"Q2","verdict":"partly","quote":"We surveyed 40 local customers","missing":"The page never says what the survey found.","factIds":["content.main_text_excerpt"]}]}`,
     facts: facts.filter((f) => f.id !== "content.main_text_excerpt"),
     evidence: excerpt,
     schema: ContentAnswers,
     maxTokens: 800,
   });
 }
+
+const joinAnd = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);

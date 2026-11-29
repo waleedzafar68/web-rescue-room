@@ -179,7 +179,13 @@ describe("createLlmClient", () => {
     const r = await createLlmClient()
       .forRoom("design-slop")
       .json({ system: "s", task: "t", schema, image: "data:image/jpeg;base64,AAAA" });
-    expect(r).toMatchObject({ ok: true });
+    expect(r).toEqual({ ok: true, data: { verdict: "yes", quote: "q" } }); // no imageSent: answered text-only
     expect(typeof JSON.parse(fetchMock.mock.calls[1][1].body).messages[1].content).toBe("string");
+  });
+
+  it("marks an answer whose request still carried the image", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(reply('{"verdict":"yes","quote":"q"}')));
+    const r = await createLlmClient().forRoom("design-slop").json({ system: "s", task: "t", schema, image: "data:image/jpeg;base64,AAAA" });
+    expect(r).toMatchObject({ ok: true, imageSent: true });
   });
 });

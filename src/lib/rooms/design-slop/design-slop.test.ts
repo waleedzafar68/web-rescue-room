@@ -1,6 +1,6 @@
 import jpeg from "jpeg-js";
 import { describe, expect, it } from "vitest";
-import type { Fact, PsiResult, RoomResult } from "@/lib/contracts";
+import type { Fact, LlmClient, LlmJsonRequest, PsiResult, RoomResult } from "@/lib/contracts";
 import { fakeLlm, fakePageContext, factMap, OTHER_SITE, samplePsi, type FakeFile } from "@/lib/testing";
 import { colour, detectBuilders, normCssValue, normFamily, paletteLook, screenshotPalette } from "./collect";
 import { room } from "./index";
@@ -309,11 +309,32 @@ describe("design-slop room", () => {
     expect(llm.calls[0].image).toMatch(/^data:image\/jpeg;base64,/);
     expect(llm.calls[0].facts?.some((x) => x.id === "dslop.screenshot")).toBe(false);
     expect(result.usedLlm).toBe(true);
-    expect(result.notes[0]).toMatch(/looks like a default/);
+    expect(result.notes[0]).toMatch(/looks like a default/); // no fact cited: it stays a note
     expect(result.findings.find((x) => x.id === "design-slop.screenshot_bento_grid")).toMatchObject({ kind: "advisory", confidence: "hypothesis" });
+    const cited = fakeLlm(() => ({ summary: "The page keeps a builder's default title, so it looks like a default.", summary_fact_ids: ["dslop.screenshot_status", "made.up"], screenshot_tells: [] }));
+    const withFact = await room.interpret({ facts, siteType: OTHER_SITE }, cited);
+    expect(withFact.findings.find((x) => x.id === "design-slop.overall")).toMatchObject({ kind: "advisory", severity: "info", factIds: ["dslop.screenshot_status"], recommendation: expect.stringMatching(/looks like a default/) });
     expect(result.score).toBe(70);
     expect(result.degraded).toBeUndefined();
     expectCitedFacts(facts, result);
+  });
+
+  it("ignores screenshot tells from a model that was not sent the screenshot", async () => {
+    const psi = samplePsi();
+    if (psi.ok) {
+      const data = Buffer.alloc(32 * 32 * 4, 200);
+      psi.screenshot = `data:image/jpeg;base64,${jpeg.encode({ data, width: 32, height: 32 }, 90).data.toString("base64")}`;
+    }
+    const answer = {
+      summary: "The page keeps a builder's default title, so it looks like a default.",
+      screenshot_tells: [{ tell: "bento_grid", region: "lower half", note: "Six tiles.", factIds: ["dslop.screenshot_status"] }],
+    };
+    // The gateway rejected the image and the answer came text-only, so no imageSent.
+    const textOnly: LlmClient = { json: async <T,>(req: LlmJsonRequest<T>) => ({ ok: true as const, data: req.schema.parse(answer) }) };
+    const { result } = await run({ html: page("<title>Lovable App</title><style>p{margin:0}</style>", FILLER), psi }, textOnly);
+    expect(result.usedLlm).toBe(true);
+    expect(result.findings.some((x) => x.id.startsWith("design-slop.screenshot_"))).toBe(false);
+    expect(result.notes).toContain("The screenshot layout check (bento grids, stock 3D shapes) did not run.");
   });
 
   it("LLM failure falls back to the same code-only result", async () => {
