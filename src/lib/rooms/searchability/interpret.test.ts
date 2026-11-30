@@ -190,7 +190,7 @@ describe("interpretSearchability scoring", () => {
   });
 });
 
-describe("searchability round 2: share tags, sitemaps, alt text, canonicals and partial HTML", () => {
+describe("searchability: share tags, sitemaps, alt text, canonicals and partial HTML", () => {
   it("names only the share tag that is missing", async () => {
     const { result } = await run(GOOD_HTML.replace('<meta name="twitter:card" content="summary_large_image">', ""));
     expect(result.findings.find((f) => f.id === "searchability.social_preview")!.recommendation).toBe("Add twitter:card. The other share tags are already there.");
