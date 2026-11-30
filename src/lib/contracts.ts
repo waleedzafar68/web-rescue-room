@@ -499,7 +499,8 @@ export interface PsiAudit {
   savingsMs?: number;
   savingsBytes?: number;
   // First 10 detail rows, flattened to scalars; node columns become "<key>.snippet",
-  // "<key>.selector", "<key>.nodeLabel", url columns stay strings.
+  // "<key>.selector", "<key>.nodeLabel", url columns stay strings. Rows of nested tables,
+  // checklists and list sections are read as rows; no row carries a "type" key.
   items?: Record<string, string | number | boolean | null>[];
 }
 
@@ -754,7 +755,7 @@ export interface ActionPlan {
   now: PlanItem[]; // fix this week, at most 3
   next: PlanItem[]; // within a month
   later: PlanItem[]; // backlog
-  // 3 to 5 sentences: biggest strength, top three priorities, verdict.
+  // 3 to 5 sentences, then a code-written line on what was not checked.
   summary: string;
   verdict: "strong-foundation" | "needs-work" | "critical-issues";
   // "What's working" lines.
