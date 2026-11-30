@@ -2,7 +2,8 @@
 // placeholder last. Do not edit by hand; run `npm run record -- <url>` to add a recording.
 
 import type { RecordedRun } from "@/lib/recorded";
-import run0 from "./smashingmagazine-com-20261128-2130.json";
-import run1 from "./placeholder.json";
+import run0 from "./www-smashingmagazine-com-20261130-0822.json";
+import run1 from "./smashingmagazine-com-20261128-2130.json";
+import run2 from "./placeholder.json";
 
-export const RECORDINGS = [run0, run1] as unknown as RecordedRun[];
+export const RECORDINGS = [run0, run1, run2] as unknown as RecordedRun[];
